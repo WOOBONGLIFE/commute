@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, viewport-fit=cover"
+  />
+  <title>공지 작성 | 우봉라이프</title>
+
+  <link rel="stylesheet" href="../public/css/common.css" />
+  <link rel="stylesheet" href="../public/css/pc.css" />
+  <link rel="stylesheet" href="../public/css/admin.css" />
+  <link rel="stylesheet" href="../public/css/admin-notices.css?v=1" />
+  <link rel="stylesheet" href="../public/css/notice-popup.css?v=1" />
+</head>
+
+<body data-admin-page="notices">
+  <div class="admin-layout">
+    <div id="adminSidebar"></div>
+
+    <main class="main">
+      <header class="top-header shared-topbar">
+        <strong class="shared-topbar-title" id="noticeTopbarTitle">공지 작성</strong>
+        <div class="shared-page-actions"></div>
+        <div class="header-actions"></div>
+      </header>
+
+      <div class="nt-page" data-notice-screen="write">
+        <section class="nt-heading">
+          <div>
+            <div class="nt-title-row">
+              <h1 id="noticeEditorTitle">공지 작성</h1>
+              <span class="nt-badge" id="noticeEditorState">작성 중</span>
+            </div>
+            <p>직원에게 전달할 소식과 안내를 작성합니다.</p>
+          </div>
+
+          <div class="nt-actions">
+            <button type="button" class="nt-button" data-preview-notice>
+              미리보기
+            </button>
+            <button type="button" class="nt-button" data-save-draft>
+              임시저장
+            </button>
+            <button
+              type="submit"
+              form="noticeEditorForm"
+              class="nt-button nt-primary"
+              data-save-notice
+            >
+              게시하기
+            </button>
+          </div>
+        </section>
+
+        <a class="nt-back-link" href="admin-notices.html">← 공지 목록</a>
+
+        <p id="noticeMessage" class="nt-message" role="status">
+          작성 화면을 준비하고 있습니다.
+        </p>
+
+        <form id="noticeEditorForm">
+          <fieldset id="noticeEditorFields" disabled>
+            <div class="nt-editor-grid">
+              <section class="nt-panel nt-editor-content">
+                <h2>공지 내용</h2>
+
+                <label class="nt-field">
+                  <span>제목 <em>*</em></span>
+                  <input
+                    id="noticeTitleInput"
+                    type="text"
+                    placeholder="공지 제목을 입력해 주세요"
+                    required
+                  />
+                </label>
+
+                <div class="nt-editor-options">
+                  <label class="nt-field">
+                    <span>분류</span>
+                    <select id="noticeCategoryInput">
+                      <option>전체공지</option>
+                      <option>근무안내</option>
+                      <option>비품안내</option>
+                      <option>긴급공지</option>
+                    </select>
+                  </label>
+
+                  <label class="nt-check-option">
+                    <input id="noticeImportantInput" type="checkbox" />
+                    <span>중요 공지</span>
+                  </label>
+                </div>
+
+                <label class="nt-field nt-body-field">
+                  <span>본문 <em>*</em></span>
+                  <textarea
+                    id="noticeContentInput"
+                    placeholder="직원에게 전달할 내용을 입력해 주세요."
+                    required
+                  ></textarea>
+                </label>
+
+                <div class="nt-editor-note">
+                  <span>입력한 줄바꿈을 유지하여 표시합니다.</span>
+                  <span id="noticeContentCount">0자</span>
+                </div>
+              </section>
+
+              <aside class="nt-panel nt-settings">
+                <h2>게시 설정</h2>
+
+                <section class="nt-setting-section">
+                  <label class="nt-field">
+                    <span>게시 대상</span>
+                    <select id="noticeTargetInput">
+                      <option>전체 직원</option>
+                    </select>
+                  </label>
+                  <p>기존 공지와 동일한 대상 값을 사용합니다.</p>
+                </section>
+
+                <section class="nt-setting-section">
+                  <label class="nt-field">
+                    <span>게시 상태</span>
+                    <select id="noticeStatusInput">
+                      <option value="게시중">게시 중</option>
+                      <option value="임시저장">임시저장</option>
+                      <option value="예약">예약</option>
+                      <option value="게시종료">게시 종료</option>
+                    </select>
+                  </label>
+
+                  <p id="noticeStatusGuide"></p>
+                </section>
+
+                <section class="nt-setting-section" id="noticePopupSettings" hidden >
+                  <h3>앱 시작 팝업</h3>
+
+                  <p>
+                    설정 기간에 앱 홈을 열면 중요 공지를 표시합니다.
+                    종료일 당일까지 표시됩니다.
+                  </p>
+
+                  <div class="nt-popup-dates">
+                    <label class="nt-field">
+                      <span>노출 시작일</span>
+                      <input
+                        type="date"
+                        id="noticePopupStartInput"
+                      />
+                    </label>
+
+                    <label class="nt-field">
+                      <span>노출 종료일</span>
+                      <input
+                        type="date"
+                        id="noticePopupEndInput"
+                      />
+                    </label>
+                  </div>
+
+                  <p>
+                    직원이 ‘오늘 그만 보기’를 선택하면
+                    해당 공지는 그날 더 이상 표시되지 않습니다.
+                  </p>
+                </section>
+
+                <section class="nt-review">
+                  <h3>저장 전 확인</h3>
+                  <dl>
+                    <div>
+                      <dt>게시 대상</dt>
+                      <dd id="reviewTarget">전체 직원</dd>
+                    </div>
+                    <div>
+                      <dt>게시 상태</dt>
+                      <dd id="reviewStatus">게시 중</dd>
+                    </div>
+                    <div>
+                      <dt>공지 구분</dt>
+                      <dd id="reviewImportant">일반 공지</dd>
+                    </div>
+                  </dl>
+                </section>
+              </aside>
+            </div>
+          </fieldset>
+
+          <footer class="nt-editor-footer">
+            <a class="nt-button" href="admin-notices.html">취소</a>
+
+            <div class="nt-actions">
+              <button type="button" class="nt-button" data-preview-notice>
+                미리보기
+              </button>
+              <button type="button" class="nt-button" data-save-draft>
+                임시저장
+              </button>
+              <button type="submit" class="nt-button nt-primary" data-save-notice>
+                게시하기
+              </button>
+            </div>
+          </footer>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <script src="../public/js/common.js"></script>
+  <script type="module" src="../public/js/pc.js"></script>
+  <script type="module" src="../public/js/admin-notices.js?v=1"></script>
+</body>
+</html>

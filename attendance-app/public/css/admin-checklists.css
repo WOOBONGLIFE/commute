@@ -1,0 +1,859 @@
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@100..900&display=swap");
+
+.cl-page {
+  --cl-text: #1b2e49;
+  --cl-muted: #667990;
+  --cl-line: #dce7f3;
+  --cl-blue: #1763c1;
+
+  display: grid;
+  gap: 18px;
+  width: 100%;
+  max-width: 1640px;
+  min-width: 0;
+  margin-inline: auto;
+  padding: 24px clamp(14px, 2vw, 28px) 36px;
+  color: var(--cl-text);
+  font-family: "Noto Sans KR", sans-serif;
+}
+
+.cl-page,
+.cl-page * {
+  box-sizing: border-box;
+}
+
+.cl-tabs {
+  display: flex;
+  gap: 5px;
+  border-bottom: 1px solid var(--cl-line);
+}
+
+.cl-tabs a {
+  min-width: 120px;
+  padding: 10px 20px;
+  border: 1px solid var(--cl-line);
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  background: #f7faff;
+  color: #375b83;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: center;
+  text-decoration: none;
+}
+
+.cl-tabs a:hover {
+  background: #eaf3ff;
+  color: var(--cl-blue);
+}
+
+.cl-page #checklistConfiguration,
+.cl-page #checklistSubmissions {
+  scroll-margin-top: 100px;
+}
+
+.cl-workspace {
+  display: grid;
+  grid-template-columns:
+    minmax(240px, 1fr)
+    minmax(300px, 1.25fr)
+    minmax(280px, 1fr);
+  align-items: stretch;
+  gap: 16px;
+}
+
+.cl-panel {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--cl-line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.cl-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cl-panel h2 {
+  margin: 0;
+  color: var(--cl-text);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -.035em;
+}
+
+.cl-description {
+  margin: 7px 0 14px;
+  color: var(--cl-muted);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.cl-count {
+  color: var(--cl-blue);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cl-page button {
+  padding: 7px 11px;
+  border: 1px solid #cbdcf0;
+  border-radius: 7px;
+  background: #fff;
+  color: #315d8d;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cl-page button:hover {
+  border-color: #94b9e4;
+  background: #f0f6fe;
+}
+
+.cl-page button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.cl-page .cl-primary {
+  border-color: #1769d2;
+  background: linear-gradient(180deg, #3489f4, #1769d2);
+  color: #fff;
+}
+
+.cl-page .cl-primary:hover {
+  background: #1769d2;
+}
+
+.cl-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: #526a84;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cl-page input:not([type="checkbox"]),
+.cl-page select {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid #cbdcf0;
+  border-radius: 7px;
+  background: white;
+  color: var(--cl-text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.cl-page input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: #2478df;
+}
+
+.cl-page :focus-visible {
+  outline: 2px solid #3782da;
+  outline-offset: 2px;
+}
+
+.cl-add-form {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 15px;
+}
+
+.cl-add-form > button {
+  justify-self: end;
+}
+
+/* 점검 항목 보관함: 목록 안에서만 스크롤 */
+.cl-catalog {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 8px;
+
+  min-width: 0;
+  max-height: 390px;
+  margin: 0;
+  padding: 3px 6px 3px 0;
+
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+/* 번호 / 항목 이름 / 삭제 버튼 */
+.cl-page .cl-catalog .workflow-item {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 46px;
+  align-items: center;
+  gap: 10px;
+
+  width: 100%;
+  min-width: 0;
+  min-height: 60px;
+  height: auto;
+  margin: 0;
+  padding: 12px 10px;
+
+  border: 1px solid #dce7f3;
+  border-radius: 8px;
+  background: #fff;
+
+  color: var(--cl-text);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.cl-page .cl-catalog .workflow-item-number {
+  display: grid;
+  place-items: center;
+
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+
+  border-radius: 6px;
+  background: #edf5ff;
+  color: #3974b7;
+
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* 긴 항목은 단어 단위로 줄바꿈하며 행 높이도 함께 늘어납니다. */
+.cl-page .cl-catalog .workflow-item > span {
+  display: block;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+
+.cl-page .cl-catalog .workflow-item > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 46px;
+  min-width: 0;
+  min-height: 32px;
+  height: auto;
+  margin: 0;
+  padding: 6px 0;
+
+  border: 1px solid #cbdcf0;
+  border-radius: 6px;
+  background: #fff;
+  color: #315d8d;
+
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cl-page .cl-catalog .workflow-item > button:hover {
+  border-color: #94b9e4;
+  background: #f0f6fe;
+}
+
+.cl-tip {
+  margin-top: 14px;
+  padding: 9px 11px;
+  border-radius: 7px;
+  background: #f0f6fe;
+  color: #4d6d94;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.cl-custom-section {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--cl-line);
+}
+
+.cl-custom-section summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 0;
+  color: #385c85;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.cl-page .app-custom-item {
+  padding: 12px 0;
+  border-bottom: 1px solid #e9eff7;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.cl-page .app-custom-item p {
+  color: var(--cl-muted);
+  line-height: 1.6;
+}
+
+.cl-page .workflow-delete-button {
+  color: #a34851;
+}
+
+.cl-configuration {
+  display: flex;
+  flex-direction: column;
+}
+
+.cl-workplace {
+  margin-top: 18px;
+}
+
+.cl-section-heading {
+  margin: 20px 0 10px;
+}
+
+.cl-section-heading h3 {
+  margin: 0;
+  font-size: 13px;
+}
+
+.cl-section-heading p {
+  margin: 5px 0 0;
+  color: var(--cl-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.cl-selection {
+  display: grid;
+  grid-auto-rows: max-content;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 7px;
+
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-height: 490px;
+  padding: 3px 6px 3px 0;
+
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+/* 현장 점검표 구성: 좁은 화면에서도 박스 안에서 줄바꿈 */
+/* 현장 점검표 항목 */
+.cl-page .cl-selection .checklist-select-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  height: auto;
+  max-height: none;
+
+  margin: 0;
+  padding: 12px;
+
+  border: 1px solid #e1eaf5;
+  border-radius: 7px;
+  background: #fff;
+
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: normal;
+  cursor: pointer;
+}
+
+/* 체크박스 */
+.cl-page .cl-selection .checklist-select-item > input[type="checkbox"] {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+/* 항목 텍스트 */
+.cl-page .cl-selection .checklist-select-item > span {
+  position: static;
+  display: block;
+  flex: 1 1 0;
+
+  min-width: 0;
+  width: auto;
+  min-height: 0;
+  height: auto;
+  max-height: none;
+
+  margin: 0;
+  padding: 0;
+  transform: none;
+
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+
+.cl-page .checklist-select-item > input[type="checkbox"] {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+.cl-page .checklist-select-item > span {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.cl-page .checklist-select-item:has(input:checked) {
+  border-color: #b7d5f7;
+  background: #eef6ff;
+}
+
+.cl-page .checklist-select-item small {
+  color: var(--cl-muted);
+  font-size: 11px;
+}
+
+.cl-save-area {
+  margin-top: auto;
+  padding-top: 18px;
+}
+
+.cl-save-area > button {
+  width: 100%;
+  min-height: 39px;
+}
+
+.cl-save-message {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.cl-save-message:empty {
+  display: none;
+}
+
+.cl-preview {
+  background: linear-gradient(180deg, #fff, #f8fbff);
+}
+
+.cl-device {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 320px;
+  height: 600px;
+  min-height: 0;
+  margin: 18px auto 0;
+  padding: 12px;
+  overflow: hidden;
+  border: 5px solid #334253;
+  border-radius: 30px;
+  background: #fff;
+  box-shadow: 0 5px 14px rgb(41 71 108 / 10%);
+}
+
+.cl-device-speaker {
+  width: 48px;
+  height: 5px;
+  margin: 0 auto 17px;
+  border-radius: 10px;
+  background: #ced8e2;
+}
+
+.cl-device-title {
+  color: #1c2c43;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.cl-device-description {
+  margin: 12px 0;
+  padding: 7px;
+  border-radius: 5px;
+  background: #f0f6ff;
+  color: #577799;
+  font-size: 11px;
+  text-align: center;
+}
+
+.cl-preview-table-wrap {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.cl-preview-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.cl-preview-table th,
+.cl-preview-table td {
+  padding: 8px 4px;
+  border-bottom: 1px solid #e8eef6;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.cl-preview-table th {
+  background: #f5f8fc;
+  color: #60758e;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.cl-page .checklist-preview-name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-wrap: anywhere;
+}
+
+.cl-page .checklist-order-number {
+  color: #6c819b;
+  font-size: 11px;
+}
+
+.cl-page .checklist-order-actions {
+  display: flex;
+  gap: 3px;
+}
+
+.cl-page .checklist-order-actions button {
+  min-width: 24px;
+  padding: 3px 5px;
+  font-size: 11px;
+}
+
+.cl-device-note {
+  margin-top: 18px;
+  padding: 10px 5px;
+  color: #6c819b;
+  font-size: 10px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.cl-submissions {
+  padding: 20px 18px;
+}
+
+.cl-submission-filters {
+  display: grid;
+  grid-template-columns:
+    minmax(150px, 190px)
+    minmax(160px, 230px)
+    minmax(180px, 1fr)
+    auto;
+  align-items: end;
+  gap: 10px;
+  padding: 16px 0;
+  border-top: 1px solid #e8eef6;
+}
+
+.cl-submission-filters > button {
+  min-height: 36px;
+}
+
+.cl-submission-table-wrap {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-height: 420px;
+
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+
+  border: 1px solid var(--cl-line);
+  border-radius: 8px;
+}
+
+.cl-submission-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #f0f5fb;
+}
+
+.cl-submission-table {
+  width: 100%;
+  min-width: 1000px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.cl-submission-table th,
+.cl-submission-table td {
+  padding: 11px 12px;
+  border-bottom: 1px solid #e8eef6;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.cl-submission-table th {
+  background: #f0f5fb;
+  color: #3a5371;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.cl-submission-table tbody tr:hover {
+  background: #f5f9ff;
+}
+
+.cl-submission-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.cl-page .workflow-submitted-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 290px;
+}
+
+.cl-page .workflow-submitted-items span {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #f0f4f9;
+  color: #54708d;
+  font-size: 11px;
+}
+
+.cl-page .workflow-submission-note {
+  max-width: 230px;
+  overflow-wrap: anywhere;
+}
+
+.cl-page .workflow-submission-actions {
+  display: flex;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.cl-page .workflow-department {
+  display: block;
+  margin-top: 3px;
+  color: var(--cl-muted);
+  font-size: 11px;
+}
+
+.cl-page .cl-empty,
+.cl-page .workflow-list-empty,
+.cl-page .checklist-preview-empty {
+  padding: 20px 10px;
+  color: var(--cl-muted);
+  font-size: 12px;
+  line-height: 1.7;
+  text-align: center;
+}
+
+@media (max-width: 1200px) {
+  .cl-workspace {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cl-preview {
+    grid-column: 1 / -1;
+  }
+
+  .cl-submission-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .cl-page {
+    padding: 18px 12px 28px;
+    gap: 12px;
+  }
+
+  .cl-workspace,
+  .cl-submission-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cl-panel {
+    padding: 14px;
+  }
+
+  .cl-tabs a {
+    min-width: 0;
+    flex: 1;
+  }
+}
+
+/* 휴대폰의 제목·안내 영역은 고정, 항목 영역만 스크롤 */
+.cl-device > .cl-device-speaker,
+.cl-device > .cl-device-title,
+.cl-device > .cl-device-description,
+.cl-device > .cl-device-note {
+  flex: 0 0 auto;
+}
+
+/* 제출 내역 / 구성 영역 */
+.cl-section-group {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.cl-section-group + .cl-section-group {
+  margin-top: 14px;
+}
+
+.cl-group-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.cl-group-heading h2 {
+  margin: 0;
+  color: var(--cl-text);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -.035em;
+}
+
+.cl-group-heading p {
+  margin: 0;
+  color: var(--cl-muted);
+  font-size: 12px;
+}
+
+/* 종류 선택 탭 */
+/* 종류별 전체 화면 */
+.cl-page .cl-type-page {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.cl-page .cl-type-page[hidden] {
+  display: none;
+}
+
+/* 큰 배경 없이 개별 사각형으로 구분하는 책갈피 탭 */
+.cl-page .cl-kind-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid #d8e4f2;
+  border-radius: 0;
+  background: transparent;
+}
+
+.cl-page .cl-kind-tabs button {
+  position: relative;
+  flex: 0 0 auto;
+  min-width: 140px;
+  min-height: 42px;
+  margin: 0 0 -1px;
+  padding: 10px 22px;
+
+  border: 1px solid #d8e4f2;
+  border-bottom: 3px solid transparent;
+  border-radius: 8px 8px 0 0;
+
+  background: #f8fafd;
+  color: #596b82;
+
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.cl-page .cl-kind-tabs button:hover {
+  border-color: #b9d2ef;
+  background: #eef5ff;
+  color: #285e9d;
+}
+
+.cl-page .cl-kind-tabs button[aria-selected="true"] {
+  border-color: #bcd5f4;
+  border-bottom-color: #1763d1;
+  background: linear-gradient(
+    180deg,
+    #e7f1ff 0%,
+    #f5f9ff 100%
+  );
+  color: #125dc9;
+  font-weight: 700;
+}
+
+/* 이전 가상 밑줄은 사용하지 않습니다. */
+.cl-page .cl-kind-tabs button::after {
+  content: none;
+}
+
+.cl-page .cl-kind-tabs button:focus-visible {
+  outline: 2px solid #327acb;
+  outline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+  .cl-page .cl-kind-tabs button {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 12px;
+  }
+}
+
+.cl-page [role="tabpanel"] {
+  min-width: 0;
+}
+
+.cl-page [role="tabpanel"][hidden] {
+  display: none;
+}

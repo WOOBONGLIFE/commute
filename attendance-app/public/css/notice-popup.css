@@ -1,0 +1,152 @@
+/* 管理员预览与员工端共用 */
+
+dialog.employee-notice-popup {
+  position: fixed;
+  inset: 0;
+  width: min(400px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 48px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #dbe5f2;
+  border-radius: 18px;
+  background: #fff;
+  color: #20334e;
+  font-family: "Noto Sans KR", sans-serif;
+  box-shadow: 0 22px 70px #10254440;
+}
+
+dialog.employee-notice-popup::backdrop {
+  background: rgb(15 28 48 / 52%);
+}
+
+.employee-notice-popup,
+.employee-notice-popup * {
+  box-sizing: border-box;
+}
+
+.employee-notice-popup .enp-layout {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 50px);
+  min-height: 0;
+}
+
+.employee-notice-popup .enp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  gap: 12px;
+  padding: 18px 20px;
+  border-bottom: 1px solid #e4ecf6;
+}
+
+.employee-notice-popup .enp-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #1764d5;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.employee-notice-popup .enp-tag::before {
+  content: "!";
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 50%;
+  background: #eaf2ff;
+  font-size: 14px;
+}
+
+.employee-notice-popup .enp-counter {
+  color: #8090a7;
+  font-size: 12px;
+}
+
+.employee-notice-popup .enp-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 22px 20px;
+}
+
+.employee-notice-popup .enp-title {
+  margin: 0 0 16px;
+  color: #20334e;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+
+.employee-notice-popup .enp-body {
+  margin: 0;
+  color: #425570;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.85;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.employee-notice-popup .enp-footer {
+  display: grid;
+  flex-shrink: 0;
+  gap: 15px;
+  padding: 16px 20px 20px;
+  border-top: 1px solid #e4ecf6;
+  background: #fff;
+}
+
+.employee-notice-popup .enp-hide-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  color: #64758d;
+  font-size: 13px;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.employee-notice-popup .enp-hide-checkbox {
+  appearance: auto;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  margin: 0;
+  padding: 0;
+  accent-color: #1764d5;
+}
+
+.employee-notice-popup .enp-close {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 10px 16px;
+  border: 1px solid #1764d5;
+  border-radius: 9px;
+  background: #1764d5;
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.employee-notice-popup .enp-close:hover {
+  background: #1056ba;
+}
+
+.employee-notice-popup :focus-visible {
+  outline: 3px solid #9ac6ff;
+  outline-offset: 3px;
+}

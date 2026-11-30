@@ -1,329 +1,827 @@
-/* =========================================================
-   직원 관리 페이지 콘텐츠
-========================================================= */
-.check-filter {
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@100..900&display=swap");
+
+/* =====================================================
+   기본 설정
+===================================================== */
+
+body[data-admin-page="employees"] {
+  --em-text: #1b2e49;
+  --em-muted: #687d96;
+  --em-line: #dce7f3;
+  --em-blue: #1763c1;
+}
+
+body[data-admin-page="employees"] .main {
+  min-width: 0;
+}
+
+.em-page,
+.employee-modal,
+.quick-assign-modal {
+  color: var(--em-text, #1b2e49);
+  font-family: "Noto Sans KR", sans-serif;
+}
+
+.em-page,
+.em-page *,
+.employee-modal,
+.employee-modal *,
+.quick-assign-modal,
+.quick-assign-modal * {
+  box-sizing: border-box;
+}
+
+.em-page button,
+.em-page input,
+.em-page select,
+.employee-modal button,
+.employee-modal input,
+.employee-modal select,
+.employee-modal textarea,
+.quick-assign-modal button,
+.quick-assign-modal input {
+  font: inherit;
+}
+
+.em-page :focus-visible,
+.employee-modal :focus-visible,
+.quick-assign-modal :focus-visible {
+  outline: 2px solid #3782da;
+  outline-offset: 3px;
+}
+
+.em-page button:disabled,
+.employee-modal button:disabled,
+.quick-assign-modal button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+/* =====================================================
+   본문 · 제목 · 버튼
+===================================================== */
+
+.em-page {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 1640px;
+  min-width: 0;
+  margin-inline: auto;
+  padding: 22px clamp(14px, 2vw, 28px) 36px;
+}
+
+.em-heading,
+.em-heading-copy,
+.em-panel-heading,
+.em-title-group {
+  display: flex;
+  align-items: center;
+}
+
+.em-heading {
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.em-heading-copy {
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  min-width: 0;
+}
+
+.em-heading h1 {
+  margin: 0;
+  color: var(--em-text);
+  font-size: 24px;
+  font-weight: 750;
+  letter-spacing: -.045em;
+}
+
+.em-heading-copy p {
+  margin: 0;
+  padding-left: 18px;
+  border-left: 1px solid #bdcfe3;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.em-page .em-primary,
+.em-page .em-outline {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid #dde2ea;
-  border-radius: 12px;
-  background: #fafbfc;
-  color: #596477;
-  font-size: 13px;
-  font-weight: 700;
+  gap: 7px;
+  min-height: 35px;
+  height: auto;
+  margin: 0;
+  padding: 7px 12px;
+  border: 1px solid #c8d9ed;
+  border-radius: 7px;
+  background: #fff;
+  color: #315d8d;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
   white-space: nowrap;
   cursor: pointer;
 }
 
-.check-filter input {
-  width: 16px;
-  height: 16px;
-  margin: 0 7px 0 0;
-  accent-color: #1f2937;
+.em-page .em-primary {
+  flex-shrink: 0;
+  border-color: #1769d2;
+  background: linear-gradient(180deg, #3489f4, #1769d2);
+  color: #fff;
 }
 
-/* =========================================================
-   직원 목록 카드
-========================================================= */
+.em-page .em-primary:hover {
+  background: #1769d2;
+}
 
-.employee-list-card {
-  overflow: hidden;
-  border: 1px solid #e8ebf1;
-  border-radius: 20px;
+.em-page .em-outline:hover,
+.em-page .em-outline[aria-pressed="true"] {
+  border-color: #91b9e7;
+  background: #edf5ff;
+  color: #1763c1;
+}
+
+.em-page .em-outline strong {
+  color: inherit;
+}
+
+/* =====================================================
+   요약 카드 · 아이콘
+===================================================== */
+
+.em-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.em-stat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  min-width: 0;
+  min-height: 102px;
+  padding: 14px 16px;
+  border: 1px solid var(--em-line);
+  border-radius: 11px;
   background: #fff;
 }
 
-.section-title-row {
+.em-stat > div {
+  min-width: 0;
+}
+
+.em-stat h2 {
+  margin: 0 0 5px;
+  color: var(--em-text);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.em-stat p {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  margin: 0;
+  color: #4d78ae;
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.em-stat strong {
+  font-size: 29px;
+  font-variant-numeric: tabular-nums;
+}
+
+.em-art {
+  display: block;
+  flex: 0 0 84px;
+  width: 84px;
+  height: 62px;
+  background-image: url("../img/employee-summary-icons.png");
+  background-size: 200% 200%;
+  background-repeat: no-repeat;
+}
+
+.em-art-total {
+  background-position: left top;
+}
+
+.em-art-active {
+  background-position: right top;
+}
+
+.em-art-place {
+  background-position: left bottom;
+}
+
+.em-art-approval {
+  background-position: right bottom;
+}
+
+/* =====================================================
+   공통 패널
+===================================================== */
+
+.em-panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--em-line);
+  border-radius: 11px;
+  background: #fff;
+}
+
+.em-panel-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 18px;
+}
+
+.em-title-group {
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.em-title-group h2 {
+  margin: 0;
+  color: var(--em-text);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -.035em;
+}
+
+.em-title-group p {
+  margin: 0 0 0 6px;
+  padding-left: 16px;
+  border-left: 1px solid #cad9eb;
+  color: var(--em-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.em-count {
+  color: var(--em-blue);
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+/* =====================================================
+   앱 승인 대기
+===================================================== */
+
+.em-page .em-approval-list {
+  display: grid;
+  align-content: start;
+  gap: 0;
+  min-width: 0;
+  max-height: 260px;
+  margin: 0 18px 15px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.em-page .app-approval-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 70px;
-  padding: 0 22px;
-  border-bottom: 1px solid #edf0f4;
-}
-
-.section-title-row h2 {
+  gap: 16px;
+  min-width: 0;
   margin: 0;
-  color: #20283a;
-  font-size: 17px;
-  letter-spacing: -0.025em;
+  padding: 12px 10px;
+  border: 0;
+  border-bottom: 1px solid #e7eef7;
+  border-radius: 0;
+  background: #fff;
 }
 
-.section-title-row span {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 48px;
-  min-height: 30px;
-  padding: 0 10px;
-  border-radius: 999px;
-  background: #f1f3f6;
-  color: #687386;
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.table-scroll {
-  width: 100%;
-  overflow-x: auto;
-}
-
-.employee-table {
-  width: 100%;
-  min-width: 980px;
-  border-collapse: collapse;
-}
-
-.employee-table th {
-  height: 48px;
-  padding: 0 16px;
-  border-bottom: 1px solid #eceff3;
-  background: #fafbfc;
-  color: #7a8494;
-  font-size: 12px;
-  font-weight: 800;
-  text-align: left;
-  white-space: nowrap;
-}
-
-.employee-table td {
-  height: 72px;
-  padding: 12px 16px;
-  border-bottom: 1px solid #f0f2f5;
-  color: #444e61;
-  font-size: 13px;
-  vertical-align: middle;
-}
-
-.employee-table tbody tr {
-  transition: background 0.16s ease;
-}
-
-.employee-table tbody tr:hover {
-  background: #fafbfc;
-}
-
-.employee-table tbody tr:last-child td {
+.em-page .app-approval-item:last-child {
   border-bottom: 0;
 }
 
-.employee-name-cell {
+.em-page .app-approval-employee {
   display: flex;
   align-items: center;
-  gap: 11px;
+  flex-wrap: wrap;
+  flex: 1;
+  gap: 6px 24px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-.employee-avatar {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 13px;
-  background: #eef1f5;
-  color: #344054;
-  font-size: 14px;
-  font-weight: 850;
+.em-page .app-approval-employee strong {
+  min-width: 80px;
+  color: var(--em-text);
+  font-size: 13px;
+  font-weight: 650;
 }
 
-.employee-name-text strong {
-  display: block;
-  margin-bottom: 3px;
-  color: #222b3d;
-  font-size: 14px;
+.em-page .app-approval-employee p {
+  margin: 0;
+  color: #455e7c;
+  font-size: 12px;
+  line-height: 1.6;
 }
 
-.employee-name-text span {
-  color: #949cab;
+.em-page .app-approval-employee small {
+  margin: 0;
+  color: var(--em-muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.em-page .app-approval-button {
+  flex-shrink: 0;
+  width: auto;
+  min-height: 30px;
+  height: auto;
+  margin: 0;
+  padding: 5px 12px;
+  border: 1px solid #2978d9;
+  border-radius: 6px;
+  background: #3283e6;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.em-page .app-approval-button:hover {
+  background: #1769d2;
+}
+
+.em-page .app-approval-empty {
+  margin: 0;
+  padding: 24px 12px;
+  color: var(--em-muted);
+  font-size: 12px;
+  line-height: 1.7;
+  text-align: center;
+}
+
+.em-page .app-approval-empty.error {
+  color: #b44658;
+}
+
+/* =====================================================
+   상태 탭
+===================================================== */
+
+.em-status-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  margin: 0 18px;
+  border-bottom: 1px solid var(--em-line);
+}
+
+.em-status-tabs button {
+  min-width: 112px;
+  min-height: 37px;
+  margin: 0 0 -1px;
+  padding: 8px 16px;
+  border: 1px solid #dce7f3;
+  border-bottom: 3px solid transparent;
+  border-radius: 8px 8px 0 0;
+  background: #f8fafd;
+  color: #536a85;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.em-status-tabs button:hover {
+  background: #edf5ff;
+}
+
+.em-status-tabs button[aria-pressed="true"] {
+  border-color: #c7ddf7;
+  border-bottom-color: #1763d1;
+  background: linear-gradient(180deg, #e7f1ff, #f5f9ff);
+  color: #125dc9;
+}
+
+.em-status-tabs button span {
+  margin-left: 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* =====================================================
+   검색 · 필터
+===================================================== */
+
+.em-filters {
+  display: grid;
+  grid-template-columns:
+    minmax(190px, 1.5fr)
+    repeat(5, minmax(110px, 1fr))
+    auto;
+  align-items: end;
+  gap: 10px;
+  padding: 16px 18px 10px;
+}
+
+.em-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  color: var(--em-muted);
   font-size: 11px;
 }
 
-/* =========================================================
-   소속 / 배정 지역 클릭 버튼
-========================================================= */
+.em-field input,
+.em-field select {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  margin: 0;
+  padding: 7px 10px;
+  border: 1px solid #cbdcf0;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--em-text);
+  font-size: 12px;
+}
 
-.employee-assignment-button {
+.em-field input::placeholder {
+  color: #8492a4;
+}
+
+.em-filter-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0 18px 14px;
+  color: var(--em-muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.em-check-filter {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-
-  width: 100%;
-  max-width: 180px;
-  min-height: 38px;
-  padding: 0 11px;
-
-  border: 1px solid #e1e5eb;
-  border-radius: 11px;
-  background: #f8f9fb;
-
-  color: #465166;
-  font-size: 12px;
-  font-weight: 750;
-
+  gap: 7px;
+  margin: 0;
   cursor: pointer;
-  box-sizing: border-box;
-
-  transition:
-    background 0.16s ease,
-    border-color 0.16s ease,
-    transform 0.16s ease;
 }
 
-.employee-assignment-button:hover {
-  border-color: #aeb6c2;
-  background: #ffffff;
-  transform: translateY(-1px);
+.em-check-filter input {
+  flex: 0 0 15px;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: #2478df;
 }
 
-.employee-assignment-button.is-unassigned {
-  border-style: dashed;
-  border-color: #ead5ad;
-  background: #fff9ef;
-  color: #9b681e;
+/* 직접입력 모드 */
+.em-field select[hidden],
+.em-direct-filter[hidden] {
+  display: none;
 }
 
-.assignment-indicator {
-  flex: 0 0 auto;
-
-  width: 7px;
-  height: 7px;
-
-  border-radius: 50%;
-  background: #748094;
-}
-
-.employee-assignment-button.is-unassigned
-  .assignment-indicator {
-  background: #d49a3f;
-}
-
-.assignment-value {
-  flex: 1;
+.em-direct-filter {
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
   min-width: 0;
+  width: 100%;
+}
 
-  overflow: hidden;
+.em-direct-filter input {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  height: 36px;
+}
+
+.em-direct-filter button {
+  flex: 0 0 auto;
+  min-width: 36px;
+  height: 36px;
+  margin: 0;
+  padding: 0 6px;
+
+  border: 1px solid #cbdcf0;
+  border-radius: 6px;
+  background: #f4f8fd;
+  color: #315d8d;
+
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.em-direct-filter button:hover {
+  border-color: #91b9e7;
+  background: #eaf3ff;
+}
+
+/* =====================================================
+   직원 목록 표
+===================================================== */
+
+.em-table-scroll {
+  width: 100%;
+  min-width: 0;
+  max-height: 600px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  border-top: 1px solid var(--em-line);
+}
+
+.em-table {
+  width: 100%;
+  min-width: 1150px;
+  margin: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.em-table th,
+.em-table td {
+  height: auto;
+  padding: 12px 10px;
+  border: 0;
+  border-bottom: 1px solid #e8eef6;
+  color: var(--em-text);
   text-align: left;
-  text-overflow: ellipsis;
+  vertical-align: middle;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.em-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-block: 10px;
+  background: #eef4fa;
+  color: #405976;
+  font-size: 12px;
+  font-weight: 650;
   white-space: nowrap;
 }
 
-.assignment-arrow {
-  flex: 0 0 auto;
-  color: #9aa2af;
+.em-table tbody tr:hover {
+  background: #f7faff;
+}
+
+/* 텍스트를 감싸는 별도 박스 없이 셀 안에서 표시 */
+.em-page .employee-shift-display.is-unassigned {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  margin: 0;
+  padding: 0;
+
+  border: 0;
+  background: transparent;
+  color: #a66d17;
+
+  line-height: 1.65;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.em-page .employee-shift-display .assignment-value {
+  display: block;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.em-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.em-page .employee-name-cell,
+.em-page .employee-name-text,
+.em-page .employee-position-cell {
+  min-width: 0;
+}
+
+.em-page .employee-name-text strong,
+.em-page .employee-position-cell strong {
+  display: block;
+  margin: 0;
+  color: var(--em-text);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.em-page .employee-name-text span {
+  display: block;
+  margin-top: 2px;
+  color: var(--em-muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.em-page .employee-position-cell small {
+  display: block;
+  margin-top: 3px;
+  color: #8a97a8;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.em-page .employee-position-cell small.em-role-elevated {
+  color: #246cc5;
+  font-weight: 600;
+}
+
+.em-page .employee-information-chip,
+.em-page .employee-shift-display {
+  display: block;
+  width: auto;
+  min-width: 0;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--em-text);
+  font-size: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.em-page .employee-assignment-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  margin: 0;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: #355f8e;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.em-page .employee-assignment-button:hover {
+  color: #1763c1;
+}
+
+.em-page .assignment-value {
+  flex: 1;
+  min-width: 0;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.em-page .assignment-arrow {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: #8ba6c3;
   font-size: 17px;
   line-height: 1;
 }
 
-.employee-table td:nth-child(4),
-.employee-table td:nth-child(5) {
-  min-width: 150px;
+.em-page .employee-information-chip.is-unassigned,
+.em-page .employee-shift-display.is-unassigned,
+.em-page .employee-assignment-button.is-unassigned {
+  color: #b77b1d;
 }
 
-.employee-table td:nth-child(4)
-  .employee-assignment-button,
-.employee-table td:nth-child(5)
-  .employee-assignment-button {
-  margin: 0;
-}
-
-/* =========================================================
-   상태
-========================================================= */
-
-.employee-status {
+/* 状態表示 */
+.em-page .employee-status {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  min-width: 62px;
-  min-height: 30px;
-  padding: 0 10px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 800;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #738198;
+  font-size: 12px;
+  white-space: nowrap;
 }
 
-.employee-status.normal {
-  background: #eaf5ee;
-  color: #39704c;
+.em-page .employee-status::before {
+  content: "";
+  flex: 0 0 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
-.employee-status.late {
-  background: #fff2da;
-  color: #9a671c;
+.em-page .employee-status.normal {
+  color: #188259;
 }
 
-.employee-status.location {
-  background: #f0f1f4;
-  color: #646d7c;
+.em-page .employee-status.late {
+  color: #aa7417;
 }
 
-.employee-status.absent {
-  background: #fbecec;
-  color: #a34b4b;
+.em-page .employee-status.location {
+  color: #738198;
 }
 
-/* =========================================================
-   관리 버튼
-========================================================= */
+.em-page .employee-status.absent {
+  color: #aa5260;
+}
 
-.employee-action-group {
+/* 관리 버튼 */
+.em-page .employee-action-group {
   display: flex;
   align-items: center;
-  gap: 7px;
+  flex-wrap: wrap;
+  gap: 5px;
 }
 
-.employee-detail-link,
-.employee-disable-btn {
+.em-page .employee-detail-link,
+.em-page .employee-disable-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 34px;
-  padding: 0 11px;
-  border-radius: 10px;
-  font-size: 12px;
-  font-weight: 750;
+  min-height: 29px;
+  height: auto;
+  margin: 0;
+  padding: 4px 8px;
+  border: 1px solid #c7d9ed;
+  border-radius: 5px;
+  background: #fff;
+  color: #2765aa;
+  font-size: 11px;
+  line-height: 1.5;
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.employee-detail-link {
-  border: 1px solid #dfe3e9;
-  background: #fff;
-  color: #3f4a5d;
+.em-page .employee-detail-link:hover {
+  border-color: #91b9e7;
+  background: #edf5ff;
 }
 
-.employee-detail-link:hover {
-  border-color: #aeb6c2;
+.em-page .employee-disable-btn {
+  border-color: #e2d7dd;
+  color: #97616d;
 }
 
-.employee-disable-btn {
-  border: 0;
-  background: #f6eeee;
-  color: #9d4d4d;
+.em-page .employee-disable-btn:hover {
+  background: #fff4f6;
 }
 
-.employee-disable-btn:hover {
-  background: #f2e3e3;
-}
-
-.empty-table {
-  height: 180px !important;
-  color: #949cab !important;
+.em-page .empty-table {
+  height: auto;
+  padding: 35px 16px;
+  color: var(--em-muted);
   text-align: center;
 }
 
-/* =========================================================
-   직원 등록 모달
-========================================================= */
+/* 시간대 미배정 직원: 행 전체 강조 */
+.em-page .em-table tbody tr:has(
+  .employee-shift-display.is-unassigned
+) > td {
+  background: #fcf3e25a;
+}
+
+.em-page .em-table tbody tr:has(
+  .employee-shift-display.is-unassigned
+):hover > td {
+  background: #f7eddf;
+}
+
+/* =====================================================
+   팝업 공통
+===================================================== */
 
 .employee-modal,
 .quick-assign-modal {
   position: fixed;
-  z-index: 1000;
   inset: 0;
+  z-index: 1000;
   display: none;
   align-items: center;
   justify-content: center;
@@ -337,633 +835,473 @@
   display: flex;
 }
 
-.employee-modal-panel {
-  width: min(680px, 100%);
+.employee-modal-panel,
+.quick-assign-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   max-height: calc(100vh - 44px);
-  overflow-y: auto;
-  border-radius: 22px;
+  max-height: calc(100dvh - 44px);
+  overflow: hidden;
+  border: 1px solid #dce7f3;
+  border-radius: 16px;
   background: #fff;
   box-shadow: 0 24px 80px rgb(20 28 45 / 22%);
 }
 
-.employee-modal-header {
+.employee-modal-header,
+.quick-assign-header {
   display: flex;
-  align-items: center;
+  flex-shrink: 0;
+  align-items: flex-start;
   justify-content: space-between;
-  padding: 22px 24px;
-  border-bottom: 1px solid #eceff3;
+  gap: 16px;
+  padding: 20px 22px;
+  border-bottom: 1px solid #e8eef6;
 }
 
-.employee-modal-header h2 {
+.employee-modal-header h2,
+.quick-assign-header h2 {
   margin: 0;
-  color: #20283a;
+  color: #1b2e49;
   font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -.035em;
 }
 
-.employee-modal-header button {
-  width: 36px;
-  height: 36px;
-  border: 0;
-  border-radius: 11px;
-  background: #f3f5f7;
-  color: #687386;
-  font-size: 22px;
+.employee-modal-header > button,
+.quick-assign-header > button {
+  display: inline-flex;
+  flex: 0 0 34px;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #dce7f3;
+  border-radius: 7px;
+  background: #f5f8fc;
+  color: #687d96;
+  font-size: 23px;
+  line-height: 1;
   cursor: pointer;
+}
+
+.employee-modal-header > button:hover,
+.quick-assign-header > button:hover {
+  background: #eaf3ff;
+}
+
+/* =====================================================
+   직원 등록 팝업
+===================================================== */
+
+.employee-modal-panel {
+  width: min(680px, 100%);
 }
 
 .employee-form {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
   gap: 18px;
-  padding: 24px;
+  min-height: 0;
+  margin: 0;
+  padding: 22px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .employee-form label {
   display: grid;
-  gap: 8px;
-  color: #515c70;
-  font-size: 12px;
-  font-weight: 800;
+  grid-template-rows: max-content 44px max-content;
   align-content: start;
   align-self: start;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  color: #526a84;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .employee-form label.full {
   grid-column: 1 / -1;
+  grid-template-rows: max-content auto max-content;
 }
 
 .employee-form input,
 .employee-form select,
 .employee-form textarea {
   width: 100%;
-  box-sizing: border-box;
-  border: 1px solid #dfe3e9;
-  border-radius: 12px;
-  outline: none;
-  background: #fafbfc;
-  color: #293247;
-  font: inherit;
+  min-width: 0;
+  margin: 0;
+  border: 1px solid #cbdcf0;
+  border-radius: 7px;
+  background: #fff;
+  color: #1b2e49;
+  font-size: 13px;
+  font-weight: 400;
 }
 
 .employee-form input,
 .employee-form select {
+  align-self: start;
   height: 44px;
-  padding: 0 13px;
+  padding: 8px 11px;
 }
 
 .employee-form textarea {
+  align-self: start;
   min-height: 100px;
-  padding: 12px 13px;
+  padding: 11px;
+  line-height: 1.6;
   resize: vertical;
 }
 
 .employee-form input:focus,
 .employee-form select:focus,
 .employee-form textarea:focus {
-  border-color: #929dad;
-  background: #fff;
-  box-shadow: 0 0 0 3px rgb(31 41 55 / 6%);
+  border-color: #6e9ed8;
+  box-shadow: 0 0 0 3px rgb(36 120 223 / 8%);
 }
 
-.employee-form-actions {
-  display: flex;
-  grid-column: 1 / -1;
-  justify-content: flex-end;
-  gap: 9px;
-  padding-top: 4px;
-}
-
-.ghost-btn {
-  min-height: 44px;
-  padding: 0 18px;
-  border: 1px solid #dfe3e9;
-  border-radius: 13px;
-  background: #fff;
-  color: #596477;
-  font-size: 13px;
-  font-weight: 750;
-  cursor: pointer;
-}
-
-/* =========================================================
-   빠른 배정 팝업
-========================================================= */
-
-.quick-assign-panel {
-  width: min(420px, 100%);
-  overflow: hidden;
-  border: 1px solid rgb(255 255 255 / 60%);
-  border-radius: 22px;
-  background: #fff;
-  box-shadow: 0 26px 80px rgb(19 27 43 / 28%);
-  animation: quickAssignOpen 0.18s ease;
-}
-
-@keyframes quickAssignOpen {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.98);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.quick-assign-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding: 22px 22px 18px;
-  border-bottom: 1px solid #edf0f4;
-}
-
-.quick-assign-label {
-  margin: 0 0 7px;
-  color: #9aa2af;
-  font-size: 10px;
-  font-weight: 850;
-  letter-spacing: 0.14em;
-}
-
-.quick-assign-header h2 {
-  margin: 0;
-  color: #20283a;
-  font-size: 19px;
-  letter-spacing: -0.025em;
-}
-
-.quick-assign-employee {
-  margin: 7px 0 0;
-  color: #7b8596;
-  font-size: 13px;
-}
-
-.quick-assign-close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 35px;
-  height: 35px;
-  border: 0;
-  border-radius: 11px;
-  background: #f3f5f7;
-  color: #697386;
-  font-size: 22px;
-  cursor: pointer;
-}
-
-.quick-assign-option-list {
-  display: grid;
-  gap: 8px;
-  max-height: 330px;
-  padding: 18px 22px;
-  overflow-y: auto;
-}
-
-.quick-assign-option {
-  position: relative;
-}
-
-.quick-assign-option input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.quick-assign-option label {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  min-height: 48px;
-  padding: 0 14px;
-  border: 1px solid #e2e6ec;
-  border-radius: 13px;
-  background: #fafbfc;
-  color: #495468;
-  font-size: 13px;
-  font-weight: 750;
-  cursor: pointer;
-  transition:
-    border-color 0.16s ease,
-    background 0.16s ease,
-    box-shadow 0.16s ease;
-}
-
-.quick-assign-option label::before {
-  width: 16px;
-  height: 16px;
-  box-sizing: border-box;
-  border: 2px solid #c4cad3;
-  border-radius: 50%;
-  background: #fff;
-  content: "";
-}
-
-.quick-assign-option input:checked + label {
-  border-color: #747f91;
-  background: #f2f4f7;
-  color: #222b3d;
-  box-shadow: 0 0 0 3px rgb(31 41 55 / 5%);
-}
-
-.quick-assign-option input:checked + label::before {
-  border: 5px solid #263244;
-}
-
-.quick-assign-option.is-unassigned label {
-  color: #9b681f;
-  background: #fffaf1;
-}
-
-.quick-assign-empty {
-  padding: 24px 10px;
-  color: #959dab;
-  font-size: 13px;
-  text-align: center;
-}
-
-.quick-assign-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 9px;
-  padding: 16px 22px 20px;
-  border-top: 1px solid #edf0f4;
-}
-
-.quick-assign-cancel,
-.quick-assign-save {
-  min-height: 42px;
-  padding: 0 16px;
-  border-radius: 12px;
-  font-size: 13px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.quick-assign-cancel {
-  border: 1px solid #dfe3e9;
-  background: #fff;
-  color: #657084;
-}
-
-.quick-assign-save {
-  border: 0;
-  background: #202a3a;
-  color: #fff;
-}
-
-.quick-assign-save:disabled {
-  cursor: wait;
-  opacity: 0.6;
-}
-
-/* =========================================================
-   직원 관리 반응형
-========================================================= */
-
-.main {
-  min-width: 0;
-}
-
-/* 일반 노트북·축소된 창 */
-@media (max-width: 1400px) {
-
-  .check-filter {
-    justify-self: stretch;
-  }
-}
-
-/* 작은 노트북·화면 분할 */
-@media (max-width: 1100px) {
-
-  .check-filter {
-    width: 100%;
-  }
-}
-
-/* 매우 좁은 창 */
-@media (max-width: 780px) {
-
-  .employee-filter-card input,
-  .employee-filter-card select,
-  .check-filter {
-    min-width: 0;
-  }
-}
-
-.employee-app-approval-card {
-  margin-bottom: 18px;
-  padding: 20px;
-  border: 1px solid #dbe4f0;
-  border-radius: 18px;
-  background: #ffffff;
-}
-
-.employee-app-approval-card
-.section-title-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-}
-
-.employee-app-approval-card h2 {
-  color: #111827;
-  font-size: 17px;
-  font-weight: 900;
-}
-
-.employee-app-approval-card
-.section-title-row p {
-  margin-top: 4px;
-  color: #7b8491;
-  font-size: 12px;
-}
-
-#appApprovalPendingCount {
-  min-width: 48px;
-  height: 30px;
-  padding: 0 11px;
-  border-radius: 999px;
-  background: #fff4df;
-  color: #b45309;
-
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-
-  font-size: 12px;
-  font-weight: 900;
-}
-
-.app-approval-pending-list {
-  margin-top: 15px;
-
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-
-.app-approval-item {
-  min-height: 76px;
-  padding: 13px 14px;
-  border: 1px solid #e5e7eb;
-  border-radius: 14px;
-  background: #f9fafb;
-
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-}
-
-.app-approval-employee {
-  min-width: 0;
-}
-
-.app-approval-employee strong {
-  color: #111827;
-  font-size: 14px;
-  font-weight: 900;
-}
-
-.app-approval-employee p {
-  margin-top: 4px;
-  color: #4b5563;
-  font-size: 12px;
-}
-
-.app-approval-employee small {
-  display: block;
-  margin-top: 4px;
-  color: #9ca3af;
-  font-size: 11px;
-}
-
-.app-approval-button {
-  min-width: 110px;
-  height: 38px;
-  padding: 0 13px;
-  border-radius: 10px;
-  background: #111827;
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 900;
-}
-
-.app-approval-button:disabled {
-  background: #9ca3af;
-}
-
-.app-approval-empty {
-  padding: 22px;
-  border-radius: 13px;
-  background: #f9fafb;
-  color: #7b8491;
-  text-align: center;
-  font-size: 13px;
-}
-
-.app-approval-empty.error {
-  background: #fef2f2;
-  color: #dc2626;
-}
-
-/* =========================================================
-   공통 관리자 디자인과 통일된 직원 필터
-========================================================= */
-
-.employee-filter-panel {
-  margin-bottom: 18px;
-  padding: 16px;
-  border: 1px solid #e5e7eb;
-  border-radius: 14px;
-  background: #fff;
-}
-
-.employee-filter-group {
-  display: grid;
-  grid-template-columns:
-    minmax(220px, 1.5fr)
-    repeat(5, minmax(140px, 0.8fr))
-    auto;
-  gap: 10px;
-  align-items: center;
-}
-
-.employee-table {
-  width: 100%;
-  min-width: 1220px;
-  border-collapse: collapse;
-}
-
-.employee-filter-group input[type="search"],
-.employee-filter-group select {
-  width: 100%;
-  height: 44px;
-  min-width: 0;
-  padding: 0 13px;
-  border: 1px solid #d4d4d4;
-  border-radius: 9px;
-  outline: none;
-  background: #fff;
-  color: #171717;
-  font-size: 14px;
-}
-
-.employee-filter-group input[type="search"]:focus,
-.employee-filter-group select:focus {
-  border-color: #2563eb;
-  box-shadow:
-    0 0 0 3px
-    rgba(37, 99, 235, 0.1);
-}
-
-.employee-form small {
-  color: #737373;
-  font-size: 11px;
-  font-weight: 400;
-  line-height: 1.5;
-}
-
-@media (max-width: 1300px) {
-  .employee-filter-group {
-    grid-template-columns:
-      repeat(2, minmax(0, 1fr));
-  }
-
-  .employee-filter-group
-  #employeeSearchInput {
-    grid-column: 1 / -1;
-  }
-
-  .employee-filter-group
-  .check-filter {
-    width: 100%;
-  }
-}
-
-@media (max-width: 780px) {
-  .employee-filter-group {
-    grid-template-columns: 1fr;
-  }
-
-  .employee-filter-group
-  #employeeSearchInput {
-    grid-column: auto;
-  }
-}
-
-.employee-shift-display {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  max-width: 210px;
-  min-height: 38px;
-  padding: 0 11px;
-  border: 1px solid #e1e5eb;
-  border-radius: 11px;
-  background: #f8f9fb;
-  color: #465166;
-  font-size: 12px;
-  font-weight: 750;
-  box-sizing: border-box;
-}
-
-.employee-shift-display.is-unassigned {
-  border-style: dashed;
-  border-color: #ead5ad;
-  background: #fff9ef;
-  color: #9b681e;
-}
-
-.employee-shift-display.is-unassigned
-.assignment-indicator {
-  background: #d49a3f;
-}
-
-.employee-position-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 90px;
-}
-
-.employee-position-cell strong {
-  color: #262626;
-  font-size: 13px;
-}
-
-.employee-position-cell small {
-  color: #2563eb;
-  font-size: 10px;
-  font-weight: 800;
-}
-
-.employee-information-chip {
-  display: inline-flex;
-  align-items: center;
-  min-height: 34px;
-  padding: 0 11px;
-  border: 1px solid #e1e5eb;
-  border-radius: 10px;
-  background: #f8f9fb;
-  color: #465166;
-  font-size: 12px;
-  font-weight: 750;
-  white-space: nowrap;
-}
-
-.employee-information-chip.is-unassigned {
-  border-style: dashed;
-  border-color: #ead5ad;
-  background: #fff9ef;
-  color: #9b681e;
-}
-
-/* 직원 등록 팝업 입력창 높이와 위치 통일 */
-
-.employee-form label {
-  grid-template-rows:
-    max-content
-    44px
-    max-content;
-}
-
-.employee-form label.full {
-  grid-template-rows:
-    max-content
-    auto
-    max-content;
-}
-
-.employee-form label > input,
-.employee-form label > select {
-  align-self: start;
-  margin: 0;
+.employee-form select:disabled {
+  background: #f3f6fa;
+  color: #8a97a8;
+  cursor: not-allowed;
 }
 
 .employee-form label > small {
   display: block;
   min-height: 17px;
   margin: 0;
-  line-height: 1.45;
+  color: #738198;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.5;
 }
 
-.employee-form textarea {
-  align-self: start;
+.employee-form-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding-top: 8px;
 }
 
-#headerUnassignedFilterBtn.active {
-  color: #ffffff;
-  background: #111827;
-  border-color: #111827;
+.employee-form-actions button,
+.quick-assign-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 39px;
+  height: auto;
+  margin: 0;
+  padding: 8px 16px;
+  border: 1px solid #cbdcf0;
+  border-radius: 7px;
+  background: #fff;
+  color: #526a84;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  cursor: pointer;
 }
 
-#headerUnassignedFilterBtn.active strong,
-#headerUnassignedFilterBtn.active span {
-  color: inherit;
+.employee-form-actions button[type="submit"],
+.quick-assign-actions #quickAssignSaveBtn {
+  border-color: #1769d2;
+  background: #2478df;
+  color: #fff;
+}
+
+.employee-form-actions button:hover,
+.quick-assign-actions button:hover {
+  border-color: #91b9e7;
+  background: #edf5ff;
+}
+
+.employee-form-actions button[type="submit"]:hover,
+.quick-assign-actions #quickAssignSaveBtn:hover {
+  border-color: #1763c1;
+  background: #1763c1;
+}
+
+/* =====================================================
+   근무지 빠른 배정 팝업
+===================================================== */
+
+.quick-assign-panel {
+  width: min(460px, 100%);
+}
+
+.quick-assign-header > div {
+  min-width: 0;
+}
+
+.quick-assign-header p {
+  margin: 0 0 7px;
+  color: #8b9bb0;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .12em;
+}
+
+.quick-assign-header #quickAssignEmployeeName {
+  display: block;
+  margin-top: 7px;
+  color: #687d96;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.quick-assign-option-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 8px;
+  min-height: 0;
+  max-height: 380px;
+  padding: 18px 22px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.quick-assign-option {
+  position: relative;
+  min-width: 0;
+}
+
+.quick-assign-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.quick-assign-option label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  height: auto;
+  margin: 0;
+  padding: 11px 12px;
+  border: 1px solid #dce7f3;
+  border-radius: 8px;
+  background: #fff;
+  color: #455e7c;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.6;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.quick-assign-option label::before {
+  content: "";
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  border: 1px solid #b9cbe0;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.quick-assign-option label > span {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.quick-assign-option input[type="radio"] + label::before {
+  border-radius: 50%;
+}
+
+.quick-assign-option input:checked + label {
+  border-color: #9bc2ef;
+  background: #edf5ff;
+  color: #1d5d9f;
+}
+
+.quick-assign-option input:checked + label::before {
+  border: 5px solid #2478df;
+}
+
+.quick-assign-option input:focus-visible + label {
+  outline: 2px solid #3782da;
+  outline-offset: 2px;
+}
+
+.quick-assign-option input:disabled + label {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.quick-assign-option.is-unassigned label {
+  color: #a2752a;
+  background: #fffbf3;
+}
+
+.quick-assign-guide {
+  margin: 0 0 5px;
+  color: #687d96;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.quick-assign-empty {
+  margin: 0;
+  padding: 24px 10px;
+  color: #8291a5;
+  font-size: 13px;
+  text-align: center;
+}
+
+.quick-assign-actions {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding: 16px 22px;
+  border-top: 1px solid #e8eef6;
+}
+
+/* =====================================================
+   화면 너비 대응
+===================================================== */
+
+@media (max-width: 1350px) {
+  .em-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .em-art {
+    flex-basis: 65px;
+    width: 65px;
+    height: 48px;
+  }
+
+  .em-stat {
+    gap: 10px;
+  }
+}
+
+@media (max-width: 950px) {
+  .em-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .em-heading-copy p {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .em-page {
+    padding: 16px 12px 28px;
+  }
+
+  .em-heading {
+    align-items: flex-start;
+  }
+
+  .em-heading h1 {
+    font-size: 21px;
+  }
+
+  .em-heading-copy p {
+    font-size: 12px;
+  }
+
+  .em-stat {
+    gap: 8px;
+    padding: 12px 8px;
+  }
+
+  .em-stat h2 {
+    font-size: 11px;
+  }
+
+  .em-stat strong {
+    font-size: 24px;
+  }
+
+  .em-art {
+    flex-basis: 52px;
+    width: 52px;
+    height: 38px;
+  }
+
+  .em-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .em-search {
+    grid-column: 1 / -1;
+  }
+
+  .em-status-tabs button {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 8px;
+  }
+
+  .em-title-group p {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .em-page .app-approval-employee {
+    display: grid;
+    gap: 4px;
+  }
+
+  .employee-modal,
+  .quick-assign-modal {
+    padding: 12px;
+  }
+
+  .employee-modal-panel,
+  .quick-assign-panel {
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    border-radius: 12px;
+  }
+
+  .employee-modal-header,
+  .quick-assign-header {
+    padding: 16px;
+  }
+
+  .employee-form {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+    padding: 16px;
+  }
+
+  .quick-assign-option-list,
+  .quick-assign-actions {
+    padding: 16px;
+  }
+}
+
+.em-list-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }

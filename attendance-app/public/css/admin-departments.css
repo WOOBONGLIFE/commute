@@ -1,150 +1,1026 @@
-.zone-modal-content.zone-map-modal {
-  width: 960px;
+/* 지역 관리 전용 스타일
+   공통 사이드바·상단바: pc.css */
+
+body[data-admin-page="departments"] {
+  --zr-ink: #1b2e49;
+  --zr-muted: #6c7f96;
+  --zr-line: #dce7f3;
+  --zr-blue: #1763c1;
+}
+
+.zr-page,
+.zr-page *,
+body[data-admin-page="departments"] .zone-modal,
+body[data-admin-page="departments"] .zone-modal-content,
+body[data-admin-page="departments"] .zone-modal-header,
+body[data-admin-page="departments"] .zone-modal-body,
+body[data-admin-page="departments"] .zone-modal-footer,
+body[data-admin-page="departments"] .zone-form-grid,
+body[data-admin-page="departments"] .zone-form-grid input,
+body[data-admin-page="departments"] .zone-employee-list > label {
+  box-sizing: border-box;
+}
+
+/* 본문 */
+
+.zr-page {
+  display: grid;
+  gap: 18px;
+  width: 100%;
+  max-width: 1640px;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 22px clamp(14px, 2vw, 28px) 36px;
+  color: var(--zr-ink);
+}
+
+.zr-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  padding: 2px 0 4px;
+}
+
+.zr-heading h1 {
+  margin: 0;
+  color: var(--zr-ink);
+  font-size: 24px;
+  font-weight: 750;
+  line-height: 1.4;
+  letter-spacing: -0.7px;
+}
+
+.zr-heading p {
+  margin: 0;
+  padding-left: 20px;
+  border-left: 1px solid #bdcee2;
+  color: var(--zr-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* 통계 */
+
+.zr-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.zr-stat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-width: 0;
+  min-height: 104px;
+  padding: 16px 12px;
+  border: 1px solid var(--zr-line);
+  border-radius: 11px;
+  background: #fff;
+}
+
+.zr-stat-icon {
+  display: grid;
+  flex: 0 0 46px;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border: 1px solid #dbeafb;
+  border-radius: 13px;
+  background: #f0f7ff;
+  color: #6098d5;
+}
+
+.zr-stat-icon svg {
+  display: block;
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.zr-stat > div {
+  min-width: 0;
+}
+
+.zr-stat p {
+  margin: 0 0 5px;
+  color: #536b87;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.zr-stat-value {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  color: #4778b4;
+  line-height: 1.2;
+}
+
+.zr-stat-value strong {
+  font-size: 29px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.8px;
+}
+
+.zr-stat-value span {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+/* 목록 패널 */
+
+.zr-panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--zr-line);
+  border-radius: 11px;
+  background: #fff;
+}
+
+.zr-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 19px 20px 17px;
+}
+
+.zr-panel-head > div {
+  min-width: 0;
+}
+
+.zr-title-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.zr-title-line h2 {
+  margin: 0;
+  color: var(--zr-ink);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: -0.4px;
+}
+
+.zr-panel-head p {
+  margin: 5px 0 0;
+  color: var(--zr-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.zr-page .zr-count {
+  display: inline-flex;
+  align-items: center;
+  min-height: 25px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #edf5ff;
+  color: var(--zr-blue);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.zr-page .zr-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  min-height: 37px;
+  margin: 0;
+  padding: 8px 14px;
+  border: 1px solid #1763c1;
+  border-radius: 7px;
+  background: #176bd2;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.zr-primary > span {
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.zr-page .zr-primary:hover {
+  background: #105bb9;
+}
+
+/* 필터 */
+
+.zr-filters {
+  display: grid;
+  grid-template-columns:
+    minmax(180px, 1fr)
+    minmax(140px, 0.65fr)
+    minmax(220px, 1.4fr);
+  gap: 12px;
+  padding: 16px 20px 18px;
+  border-top: 1px solid #edf2f8;
+  border-bottom: 1px solid var(--zr-line);
+}
+
+.zr-field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+
+.zr-field > span {
+  color: #627790;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.zr-field input,
+.zr-field select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  margin: 0;
+  padding: 7px 11px;
+  border: 1px solid #cbdcf0;
+  border-radius: 7px;
+  background: #fff;
+  color: var(--zr-ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.zr-field input::placeholder {
+  color: #8a98aa;
+}
+
+.zr-field input:focus,
+.zr-field select:focus {
+  border-color: #6b9cdb;
+  outline: 2px solid #dcecff;
+  outline-offset: 1px;
+}
+
+/* 목록 내부 스크롤 */
+
+.zr-table-scroll {
+  width: 100%;
+  min-width: 0;
+  max-height: 600px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #c1d2e5 #f4f7fb;
+}
+
+.zr-table-scroll:focus-visible {
+  outline: 2px solid #8ab5e7;
+  outline-offset: -2px;
+}
+
+.zr-table {
+  width: 100%;
+  min-width: 900px;
+  margin: 0;
+  table-layout: fixed;
+  border-spacing: 0;
+  border-collapse: separate;
+  color: var(--zr-ink);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.zr-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 11px 14px;
+  border: 0;
+  border-bottom: 1px solid #dae5f1;
+  background: #eef4fa;
+  color: #3a526f;
+  font-size: 12px;
+  font-weight: 650;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.zr-table td {
+  height: auto;
+  padding: 16px 14px;
+  border: 0;
+  border-bottom: 1px solid #edf2f8;
+  background: #fff;
+  color: var(--zr-ink);
+  text-align: left;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+.zr-table th:first-child,
+.zr-table td:first-child {
+  padding-left: 20px;
+}
+
+.zr-table th:last-child,
+.zr-table td:last-child {
+  padding-right: 20px;
+}
+
+.zr-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.zr-table tbody tr:hover td {
+  background: #f8fbff;
+}
+
+.zr-table td strong {
+  color: #233c5a;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.zr-table td.zone-address {
+  color: #6a7d94;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.zr-table td[colspan] {
+  padding: 36px 20px;
+  color: var(--zr-muted);
+  text-align: center;
+}
+
+.zr-page .zone-radius-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  padding: 3px 8px;
+  border: 1px solid #dbe8f7;
+  border-radius: 6px;
+  background: #f1f7ff;
+  color: #416f9f;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.zr-page .zone-action-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.zr-page .table-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-height: 30px;
+  margin: 0;
+  padding: 4px 10px;
+  border: 1px solid #cbdcf0;
+  border-radius: 6px;
+  background: #fff;
+  color: #386391;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.zr-page .table-action-btn:hover {
+  border-color: #91b5df;
+  background: #edf5ff;
+}
+
+.zr-page [data-assign-workplace] {
+  border-color: #d6e5f7;
+  background: #f3f8ff;
+  color: #2868b1;
+}
+
+.zr-page [data-delete-workplace] {
+  border-color: #ead9db;
+}
+
+.zr-page [data-delete-workplace]:hover {
+  border-color: #d9aeb3;
+  background: #fff3f4;
+}
+
+.zr-panel-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 13px 20px;
+  border-top: 1px solid var(--zr-line);
+  background: #f9fbfe;
+  color: #70839b;
+}
+
+.zr-panel-note > span {
+  flex: 0 0 auto;
+  color: #6b8fb8;
+  line-height: 1.7;
+}
+
+.zr-panel-note p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* 등록·수정 / 직원 배정 팝업 */
+
+body[data-admin-page="departments"] .zone-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(20, 39, 64, 0.4);
+}
+
+body[data-admin-page="departments"] .zone-modal.open {
+  display: flex;
+}
+
+.zone-modal .zone-modal-content {
+  display: flex;
+  flex-direction: column;
+  width: min(960px, 100%);
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid #d8e4f1;
+  border-radius: 13px;
+  background: #fff;
+  color: #1b2e49;
+  box-shadow: 0 20px 60px rgba(27, 55, 90, 0.18);
+}
+
+.zone-modal .zone-modal-content.small {
+  width: min(540px, 100%);
+}
+
+.zone-modal .zone-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex: 0 0 auto;
+  gap: 16px;
+  padding: 20px 22px 17px;
+  border-bottom: 1px solid #e2ebf5;
+}
+
+.zone-modal-header > div {
+  min-width: 0;
+}
+
+.zone-modal .zone-modal-header h3 {
+  margin: 0;
+  color: #1b2e49;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.zone-modal-header p {
+  margin: 5px 0 0;
+  color: #70839b;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.zone-modal .zone-modal-header > button {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  margin: 0;
+  padding: 0;
+  place-items: center;
+  border: 1px solid #d9e4f0;
+  border-radius: 7px;
+  background: #fff;
+  color: #617994;
+  font-size: 23px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.zone-modal-header > button:hover {
+  background: #f0f6fd;
+}
+
+.zone-modal .zone-modal-body {
+  min-height: 0;
+  padding: 22px;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 .zone-editor-layout {
   display: grid;
-  grid-template-columns:
-    minmax(0, 3fr)
-    minmax(280px, 1fr);
-  gap: 20px;
-  align-items: stretch;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  align-items: start;
+  gap: 22px;
 }
 
-.zone-address-row {
+/* 지역 입력 폼 */
+
+.zone-form-grid {
   display: grid;
-  grid-template-columns:
-    minmax(0, 1fr)
-    auto;
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 17px 12px;
+  min-width: 0;
 }
 
-.zone-address-search-btn {
-  min-width: 92px;
-  padding: 0 14px;
-
-  color: #ffffff;
-  background: #171717;
-  border-radius: 8px;
-
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.zone-address-search-btn:disabled {
-  opacity: 0.55;
-}
-
-#zoneAddressGuide {
-  color: #737373;
+.zone-form-grid > label,
+.zone-form-grid .zone-address-field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  min-width: 0;
+  margin: 0;
+  color: #435b77;
   font-size: 12px;
-  font-weight: 400;
+  font-weight: 600;
   line-height: 1.5;
 }
 
-#zoneAddressGuide.error {
-  color: #dc2626;
+.zone-form-grid > .full {
+  grid-column: 1 / -1;
 }
+
+.zone-address-field > label {
+  margin: 0;
+}
+
+.zone-form-grid input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid #cbdcf0;
+  border-radius: 7px;
+  background: #fff;
+  color: #243c59;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.zone-form-grid input[readonly] {
+  background: #f5f8fc;
+  color: #647991;
+}
+
+.zone-form-grid input::placeholder {
+  color: #94a1b1;
+}
+
+.zone-form-grid input:focus {
+  border-color: #6b9cdb;
+  outline: 2px solid #dcecff;
+  outline-offset: 1px;
+}
+
+.zone-form-grid small {
+  color: #8090a3;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+.zone-address-row {
+  display: flex;
+  align-items: stretch;
+  gap: 7px;
+  min-width: 0;
+}
+
+.zone-address-row input {
+  flex: 1 1 0;
+  width: 0;
+}
+
+.zone-modal .zone-address-search-btn {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 8px 11px;
+  border: 1px solid #bcd3ef;
+  border-radius: 7px;
+  background: #edf5ff;
+  color: #2865a9;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.zone-address-search-btn:hover {
+  background: #e2efff;
+}
+
+.zone-radius-control {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.zone-radius-control input {
+  flex: 1 1 0;
+  width: 0;
+}
+
+.zone-radius-control > span {
+  flex: 0 0 auto;
+  padding-right: 5px;
+  color: #70839b;
+  font-size: 13px;
+}
+
+/* 지도
+   지도 SDK가 생성하는 내부 요소에는 공통 스타일을 적용하지 않습니다. */
 
 .zone-map-section {
   min-width: 0;
-  padding: 14px;
-
-  background: #f8fafc;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #dce7f3;
+  border-radius: 9px;
+  background: #fff;
 }
 
 .zone-map-heading {
-  margin-bottom: 10px;
-}
-
-.zone-map-heading strong,
-.zone-map-heading small {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 13px 14px;
+  border-bottom: 1px solid #e2ebf5;
+  background: #f7faff;
 }
 
 .zone-map-heading strong {
-  color: #171717;
-  font-size: 14px;
+  color: #355578;
+  font-size: 13px;
+  font-weight: 650;
 }
 
 .zone-map-heading small {
-  margin-top: 3px;
-  color: #737373;
+  color: #7a8ca1;
   font-size: 11px;
+  line-height: 1.6;
 }
 
-.zone-map {
+.zone-modal #zoneMap {
   width: 100%;
-  height: 300px;
-
-  background: #e5e7eb;
-  border-radius: 10px;
-  overflow: hidden;
+  height: 320px;
+  min-height: 320px;
+  background: #eef3f8;
 }
 
-#zoneMapStatus {
-  margin: 9px 0 0;
-
-  color: #2563eb;
+.zone-modal #zoneMapStatus {
+  margin: 0;
+  padding: 11px 14px;
+  border-top: 1px solid #e2ebf5;
+  color: #66809c;
   font-size: 12px;
-  text-align: center;
+  line-height: 1.6;
 }
 
-#zoneMapStatus.error {
-  color: #dc2626;
+.zone-modal #zoneMapStatus.error,
+.zone-modal #zoneAddressGuide.error {
+  color: #bd414b;
 }
 
-@media (max-width: 820px) {
-  .zone-editor-layout {
-    grid-template-columns: 1fr;
-  }
+/* 직원 배정 */
 
-  .zone-map {
-    height: 260px;
-  }
+.zone-modal #assignmentCountText {
+  margin: 0 0 13px;
+  padding: 10px 12px;
+  border: 1px solid #dce9f9;
+  border-radius: 7px;
+  background: #f1f7ff;
+  color: #396b9e;
+  font-size: 13px;
+  line-height: 1.6;
 }
 
-#zoneMap img {
-  max-width: none !important;
-  opacity: 1 !important;
-  visibility: visible !important;
-}
-
-#assignModal .zone-modal-content {
+.zone-assignment-tools {
   display: flex;
-  flex-direction: column;
-
-  max-height:
-    calc(100dvh - 48px);
-
-  overflow: hidden;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 16px;
 }
 
-#assignModal .zone-modal-header {
-  flex: 0 0 auto;
+.zone-modal .zone-assignment-tools button {
+  min-height: 31px;
+  margin: 0;
+  padding: 5px 10px;
+  border: 1px solid #cbdcf0;
+  border-radius: 6px;
+  background: #fff;
+  color: #526f90;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
 }
 
-#assignModal .zone-modal-body {
-  flex: 1 1 auto;
-  min-height: 0;
+.zone-assignment-tools button:hover {
+  background: #f0f6fd;
+}
 
+.zone-modal .assigned-employee-box {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.assigned-employee-box h4 {
+  margin: 0 0 10px;
+  color: #435b77;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.zone-modal .zone-employee-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: max-content;
+  gap: 8px;
+  max-height: 380px;
+  margin: 0;
+  padding: 2px 5px 2px 0;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #c1d2e5 #f4f7fb;
 }
 
-#assignModal .zone-modal-footer {
-  position: relative;
-  z-index: 2;
+.zone-employee-list > label {
+  min-width: 0;
+  margin: 0;
+}
 
+.zone-employee-list > label > input[type="checkbox"] {
+  flex: 0 0 18px;
+  margin: 0;
+  appearance: auto;
+  accent-color: #176bd2;
+}
+
+.zone-employee-list > label > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.zone-employee-list > label > small {
   flex: 0 0 auto;
+  white-space: nowrap;
+}
 
-  background: #ffffff;
-  border-top:
-    1px solid #e5e7eb;
+.zone-employee-list > label:has(input:checked) {
+  box-shadow: inset 3px 0 0 #4c91df;
+}
 
-  box-shadow:
-    0 -8px 20px
-    rgba(15, 23, 42, 0.06);
+.zone-employee-list > label:focus-within {
+  outline: 2px solid #a4c6ee;
+  outline-offset: -2px;
+}
+
+/* 팝업 하단 버튼 */
+
+.zone-modal .zone-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 0 0 auto;
+  gap: 8px;
+  padding: 15px 22px 20px;
+  border-top: 1px solid #e2ebf5;
+  background: #fff;
+}
+
+.zone-modal .zone-modal-footer button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 78px;
+  min-height: 38px;
+  margin: 0;
+  padding: 8px 16px;
+  border: 1px solid #cbdcf0;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.zone-modal-footer .cancel-btn {
+  background: #fff;
+  color: #526d8a;
+}
+
+.zone-modal-footer .cancel-btn:hover {
+  background: #f2f7fd;
+}
+
+.zone-modal .zone-modal-footer .save-btn {
+  border-color: #1763c1;
+  background: #176bd2;
+  color: #fff;
+}
+
+.zone-modal-footer .save-btn:hover {
+  background: #105bb9;
+}
+
+.zr-page button:focus-visible,
+.zone-modal button:focus-visible {
+  outline: 2px solid #7ba9e0;
+  outline-offset: 3px;
+}
+
+.zone-modal button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* 반응형 */
+
+@media (max-width: 1250px) {
+  .zr-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .zr-stat {
+    justify-content: flex-start;
+    padding: 16px;
+  }
+}
+
+@media (max-width: 850px) {
+  .zone-editor-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .zr-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .zr-field:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .zr-page {
+    gap: 14px;
+    padding: 16px 12px 28px;
+  }
+
+  .zr-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .zr-heading h1 {
+    font-size: 21px;
+  }
+
+  .zr-heading p {
+    padding-left: 0;
+    border-left: 0;
+    font-size: 12px;
+  }
+
+  .zr-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .zr-stat {
+    gap: 10px;
+    min-height: 88px;
+    padding: 13px 10px;
+  }
+
+  .zr-stat-icon {
+    width: 36px;
+    height: 38px;
+    flex-basis: 36px;
+    border-radius: 10px;
+  }
+
+  .zr-stat-icon svg {
+    width: 23px;
+    height: 23px;
+  }
+
+  .zr-stat p {
+    font-size: 11px;
+  }
+
+  .zr-stat-value strong {
+    font-size: 24px;
+  }
+
+  .zr-stat-value span {
+    font-size: 13px;
+  }
+
+  .zr-panel-head {
+    align-items: flex-start;
+    padding: 16px 14px;
+  }
+
+  .zr-title-line h2 {
+    font-size: 16px;
+  }
+
+  .zr-filters {
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .zr-panel-note {
+    padding: 12px 14px;
+  }
+
+  body[data-admin-page="departments"] .zone-modal {
+    padding: 12px;
+  }
+
+  .zone-modal .zone-modal-content {
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+  }
+
+  .zone-modal .zone-modal-header,
+  .zone-modal .zone-modal-body,
+  .zone-modal .zone-modal-footer {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .zone-modal #zoneMap {
+    height: 260px;
+    min-height: 260px;
+  }
+}
+
+@media (max-width: 380px) {
+  .zr-filters,
+  .zone-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .zr-stat {
+    gap: 7px;
+  }
 }

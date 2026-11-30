@@ -1,5 +1,5 @@
 const CACHE_NAME =
-  "employee-pwa-v61";
+  "employee-pwa-v62";
 
 const CACHE_PREFIX =
   "employee-pwa-";

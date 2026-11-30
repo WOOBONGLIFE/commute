@@ -1028,206 +1028,275 @@ function updateSummary() {
   const total = employees.length;
 
   const active = employees.filter(
-    (employee) =>
-      normalizeStatus(employee.status) ===
-      "active"
-  ).length;
-
-  /*
-    소속 또는 근무지 중 하나라도 없으면
-    미배정 직원으로 계산
-  */
-  const unassigned = employees.filter(
-    (employee) =>
-      isWorkplaceUnassigned(
-        employee
-      ) ||
-      isWorkShiftUnassigned(
-        employee
-      )
+    (employee) => normalizeStatus(employee.status) === "active"
   ).length;
 
   const inactive = employees.filter(
-    (employee) =>
-      normalizeStatus(employee.status) ===
-      "inactive"
+    (employee) => normalizeStatus(employee.status) === "inactive"
   ).length;
 
-  if (totalEmployeeCount) {
-    totalEmployeeCount.textContent = total;
-  }
+  const workplaceUnassigned = employees.filter(
+    (employee) => isWorkplaceUnassigned(employee)
+  ).length;
 
-  if (activeEmployeeCount) {
-    activeEmployeeCount.textContent = active;
-  }
+  const workUnassigned = employees.filter(
+    (employee) =>
+      isWorkplaceUnassigned(employee) ||
+      isWorkShiftUnassigned(employee)
+  ).length;
 
-  if (unassignedEmployeeCount) {
-    unassignedEmployeeCount.textContent =
-      unassigned;
-  }
+  const setCount = (id, value) => {
+    const element = document.getElementById(id);
 
-  if (inactiveEmployeeCount) {
-    inactiveEmployeeCount.textContent =
-      inactive;
-  }
+    if (element) {
+      element.textContent = String(value);
+    }
+  };
 
-  const headerUnassignedCount =
-  document.getElementById(
-    "headerUnassignedCount"
-  );
+  setCount("totalEmployeeCount", total);
+  setCount("activeEmployeeCount", active);
+  setCount("inactiveEmployeeCount", inactive);
+  setCount("unassignedEmployeeCount", workplaceUnassigned);
 
-  if (headerUnassignedCount) {
-    headerUnassignedCount.textContent =
-      `${unassigned}명`;
-  }
+  setCount("emAllTabCount", total);
+  setCount("emActiveTabCount", active);
+
+  setCount("headerUnassignedCount", `${workUnassigned}명`);
 }
-
 /* =========================
   필터
 ========================= */
+/* 선택 필터의 직접입력 검색 */
+const employeeDirectFilterDefinitions = [
+  ["employeeDepartmentFilter", "소속"],
+  ["employeePositionFilter", "직급"],
+  ["employeeRegionFilter", "배정 지역"],
+  ["employeeShiftFilter", "근무 시간대"],
+  ["employeeStatusFilter", "상태"],
+];
+
+function syncEmployeeDirectFilters() {
+  for (const [id, label] of employeeDirectFilterDefinitions) {
+    const select = document.getElementById(id);
+
+    if (!select) {
+      continue;
+    }
+
+    // 지역 변경 등으로 옵션이 다시 만들어진 경우에도 복구합니다.
+    if (!select.querySelector('option[value="__direct__"]')) {
+      const previousValue = select.value;
+      const option = document.createElement("option");
+
+      option.value = "__direct__";
+      option.textContent = "직접입력";
+      select.prepend(option);
+
+      // 첫 옵션을 추가해도 기존 선택값을 유지합니다.
+      select.value = previousValue || "all";
+    }
+
+    let box = document.getElementById(`${id}DirectBox`);
+
+    if (!box) {
+      box = document.createElement("div");
+      box.id = `${id}DirectBox`;
+      box.className = "em-direct-filter";
+
+      const input = document.createElement("input");
+      input.id = `${id}DirectInput`;
+      input.type = "search";
+      input.placeholder = `${label} 직접 검색`;
+      input.autocomplete = "off";
+      input.setAttribute("aria-label", `${label} 직접 검색`);
+
+      const backButton = document.createElement("button");
+      backButton.type = "button";
+      backButton.textContent = "목록";
+      backButton.setAttribute(
+        "aria-label",
+        `${label} 선택 목록으로 돌아가기`
+      );
+
+      input.addEventListener("input", refreshEmployeeList);
+
+      backButton.addEventListener("click", () => {
+        input.value = "";
+        select.value = "all";
+
+        select.dispatchEvent(
+          new Event("change", { bubbles: true })
+        );
+
+        syncEmployeeDirectFilters();
+        select.focus();
+      });
+
+      box.append(input, backButton);
+      select.after(box);
+
+      select.addEventListener("change", () => {
+        syncEmployeeDirectFilters();
+
+        if (select.value === "__direct__") {
+          input.focus();
+        }
+      });
+    }
+
+    const isDirect = select.value === "__direct__";
+
+    select.hidden = isDirect;
+    box.hidden = !isDirect;
+
+    // 초기화하거나 일반 선택으로 돌아오면 이전 검색어를 제거합니다.
+    if (!isDirect) {
+      box.querySelector("input").value = "";
+    }
+  }
+}
+
+function matchesEmployeeDirectFilter(selectId, text) {
+  const input = document.getElementById(
+    `${selectId}DirectInput`
+  );
+
+  const normalize = (value) =>
+    String(value ?? "")
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, "");
+
+  const keyword = normalize(input?.value);
+
+  return !keyword || normalize(text).includes(keyword);
+}
 
 function filterEmployees() {
   const keyword =
-    employeeSearchInput?.value
-      .trim()
-      .toLowerCase() || "";
+    employeeSearchInput?.value.trim().toLowerCase() || "";
 
   const selectedStatus =
-    employeeStatusFilter?.value ||
-    "all";
+    employeeStatusFilter?.value || "all";
 
   const selectedRegion =
-    employeeRegionFilter?.value ||
-    "all";
+    employeeRegionFilter?.value || "all";
 
   const selectedShift =
-    employeeShiftFilter?.value ||
-    "all";
+    employeeShiftFilter?.value || "all";
 
   const selectedPosition =
-    employeePositionFilter?.value ||
-    "all";
+    employeePositionFilter?.value || "all";
 
   const selectedDepartment =
-    employeeDepartmentFilter?.value ||
-    "all";
+    employeeDepartmentFilter?.value || "all";
 
   const unassignedOnly =
-    unassignedOnlyCheck?.checked ||
-    false;
+    unassignedOnlyCheck?.checked || false;
 
-  return employees.filter(
-    (employee) => {
-      const employeeStatus =
-        normalizeStatus(
-          employee.status ||
-          "active"
-        );
+  return employees.filter((employee) => {
+    const employeeStatus = normalizeStatus(
+      employee.status || "active"
+    );
 
-      const workplaceIds =
-        getEmployeeWorkplaceIds(
-          employee
-        );
+    const workplaceIds =
+      getEmployeeWorkplaceIds(employee).map(String);
 
-      const shiftIds =
-        getEmployeeShiftIds(
-          employee
-        );
+    const shiftIds =
+      getEmployeeShiftIds(employee).map(String);
 
-      const name =
-        String(
-          employee.name || ""
-        ).toLowerCase();
+    const employeePosition =
+      String(employee.position || "");
 
-      const phone =
-        String(
-          employee.phone || ""
-        ).toLowerCase();
+    const employeeDepartment =
+      String(employee.department || "");
 
-      const position =
-        String(
-          employee.position || ""
-        ).toLowerCase();
+    const keywordMatched =
+      !keyword ||
+      String(employee.name || "")
+        .toLowerCase()
+        .includes(keyword) ||
+      String(employee.phone || "")
+        .toLowerCase()
+        .includes(keyword) ||
+      employeePosition.toLowerCase().includes(keyword);
 
-      const keywordMatched =
-        !keyword ||
-        name.includes(keyword) ||
-        phone.includes(keyword) ||
-        position.includes(keyword);
+    const statusMatched =
+      selectedStatus === "__direct__"
+        ? matchesEmployeeDirectFilter(
+            "employeeStatusFilter",
+            getStatusLabel(employee.status)
+          )
+        : selectedStatus === "all" ||
+          employeeStatus === selectedStatus;
 
-      const statusMatched =
-        selectedStatus === "all" ||
-        employeeStatus ===
-          selectedStatus;
-
-      const regionMatched =
-        selectedRegion === "all" ||
-        (
-          selectedRegion ===
-            "unassigned" &&
-          workplaceIds.length === 0
-        ) ||
-        workplaceIds.includes(
-          String(selectedRegion)
-        );
-
-      const shiftMatched =
-        selectedShift === "all" ||
-        (
-          selectedShift ===
-            "unassigned" &&
-          shiftIds.length === 0
-        ) ||
-        shiftIds.includes(
-          String(selectedShift)
-        );
-
-        const employeePosition =
-          String(
-            employee.position || ""
-          );
-
-        const employeeDepartment =
-          String(
-            employee.department || ""
-          );
-
-        const positionMatched =
-          selectedPosition === "all" ||
+    const regionMatched =
+      selectedRegion === "__direct__"
+        ? matchesEmployeeDirectFilter(
+            "employeeRegionFilter",
+            getEmployeeWorkplaceText(employee)
+          )
+        : selectedRegion === "all" ||
           (
-            selectedPosition ===
-              "unassigned" &&
+            selectedRegion === "unassigned" &&
+            workplaceIds.length === 0
+          ) ||
+          workplaceIds.includes(String(selectedRegion));
+
+    const shiftMatched =
+      selectedShift === "__direct__"
+        ? matchesEmployeeDirectFilter(
+            "employeeShiftFilter",
+            getEmployeeShiftText(employee)
+          )
+        : selectedShift === "all" ||
+          (
+            selectedShift === "unassigned" &&
+            shiftIds.length === 0
+          ) ||
+          shiftIds.includes(String(selectedShift));
+
+    const positionMatched =
+      selectedPosition === "__direct__"
+        ? matchesEmployeeDirectFilter(
+            "employeePositionFilter",
+            employeePosition || "직급 미지정"
+          )
+        : selectedPosition === "all" ||
+          (
+            selectedPosition === "unassigned" &&
             !employeePosition
           ) ||
-          employeePosition ===
-            selectedPosition;
+          employeePosition === selectedPosition;
 
-        const departmentMatched =
-          selectedDepartment === "all" ||
+    const departmentMatched =
+      selectedDepartment === "__direct__"
+        ? matchesEmployeeDirectFilter(
+            "employeeDepartmentFilter",
+            employeeDepartment || "소속 미지정"
+          )
+        : selectedDepartment === "all" ||
           (
-            selectedDepartment ===
-              "unassigned" &&
+            selectedDepartment === "unassigned" &&
             !employeeDepartment
           ) ||
-          employeeDepartment ===
-            selectedDepartment;
+          employeeDepartment === selectedDepartment;
 
-      const unassignedMatched =
-        !unassignedOnly ||
-        workplaceIds.length === 0 ||
-        shiftIds.length === 0;
+    const unassignedMatched =
+      !unassignedOnly ||
+      workplaceIds.length === 0 ||
+      shiftIds.length === 0;
 
-      return (
-        keywordMatched &&
-        statusMatched &&
-        positionMatched &&
-        departmentMatched &&
-        regionMatched &&
-        shiftMatched &&
-        unassignedMatched
-      );
-    }
-  );
+    return (
+      keywordMatched &&
+      statusMatched &&
+      regionMatched &&
+      shiftMatched &&
+      positionMatched &&
+      departmentMatched &&
+      unassignedMatched
+    );
+  });
 }
 
 /* =========================
@@ -1235,6 +1304,8 @@ function filterEmployees() {
 ========================= */
 
 function renderEmployeeTable() {
+  syncEmployeeDirectFilters();
+
   if (!employeeTableBody) {
     return;
   }
@@ -1312,15 +1383,6 @@ function renderEmployeeTable() {
             <!-- 직원명 -->
             <td>
               <div class="employee-name-cell">
-                <span class="employee-avatar">
-                  ${escapeHtml(
-                    employeeName.slice(
-                      0,
-                      1
-                    )
-                  )}
-                </span>
-
                 <div class="employee-name-text">
                   <strong>
                     ${escapeHtml(
@@ -1328,13 +1390,6 @@ function renderEmployeeTable() {
                     )}
                   </strong>
 
-                  <span>
-                    ${
-                      employee.created_at
-                        ? "등록 직원"
-                        : "직원"
-                    }
-                  </span>
                 </div>
               </div>
             </td>
@@ -1357,16 +1412,21 @@ function renderEmployeeTable() {
                   )}
                 </strong>
 
-                ${
-                  employee.app_role ===
-                  "team_lead"
-                    ? `
-                      <small>
-                        팀장 권한
-                      </small>
-                    `
-                    : ""
-                }
+                <small
+                  class="${
+                    ["team_lead", "checklist_admin"].includes(employee.app_role)
+                      ? "em-role-elevated"
+                      : "em-role-basic"
+                  }"
+                >
+                  ${escapeHtml(
+                    {
+                      employee: "직원 권한",
+                      team_lead: "팀장 권한",
+                      checklist_admin: "관리자 권한",
+                    }[employee.app_role] || "권한 미확인"
+                  )}
+                </small>
               </div>
             </td>
 
@@ -1394,10 +1454,6 @@ function renderEmployeeTable() {
                     : ""
                 }"
               >
-                <span
-                  class="assignment-indicator"
-                ></span>
-
                 <span class="assignment-value">
                   ${escapeHtml(
                     shiftText
@@ -1420,10 +1476,6 @@ function renderEmployeeTable() {
                   employee.id
                 )}"
               >
-                <span
-                  class="assignment-indicator"
-                ></span>
-
                 <span class="assignment-value">
                   ${escapeHtml(
                     workplaceText
@@ -1487,6 +1539,7 @@ function renderEmployeeTable() {
 
   bindTableEvents();
 }
+
 
 /* 테이블 버튼 이벤트 */
 function bindTableEvents() {
@@ -2292,6 +2345,77 @@ function bindEvents() {
     }
   );
 }
+
+  const employeeStatusTabs =
+    document.querySelectorAll("[data-em-status]");
+
+  function syncEmployeeStatusTabs() {
+    employeeStatusTabs.forEach((button) => {
+      button.setAttribute(
+        "aria-pressed",
+        String(
+          button.dataset.emStatus === employeeStatusFilter.value
+        )
+      );
+    });
+  }
+
+  employeeStatusTabs.forEach((button) => {
+    button.addEventListener("click", () => {
+      employeeStatusFilter.value = button.dataset.emStatus;
+      syncEmployeeStatusTabs();
+      refreshEmployeeList();
+    });
+  });
+
+  employeeStatusFilter.addEventListener(
+    "change",
+    syncEmployeeStatusTabs
+  );
+
+  document
+    .getElementById("emResetFilters")
+    ?.addEventListener("click", () => {
+      employeeSearchInput.value = "";
+      employeeStatusFilter.value = "all";
+      employeePositionFilter.value = "all";
+      employeeDepartmentFilter.value = "all";
+      employeeRegionFilter.value = "all";
+      unassignedOnlyCheck.checked = false;
+
+      renderShiftFilterOptions();
+      employeeShiftFilter.value = "all";
+
+      syncEmployeeStatusTabs();
+      refreshEmployeeList();
+    });
+
+  // 승인 목록이 갱신되면 상단 승인 대기 카드도 함께 갱신합니다.
+  const approvalCount =
+    document.getElementById("appApprovalPendingCount");
+
+  const approvalSummary =
+    document.getElementById("emPendingSummary");
+
+  if (approvalCount && approvalSummary) {
+    const syncApprovalSummary = () => {
+      const count = approvalCount.textContent.match(/\d+/);
+      approvalSummary.textContent = count ? count[0] : "—";
+    };
+
+    new MutationObserver(syncApprovalSummary).observe(
+      approvalCount,
+      {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      }
+    );
+
+    syncApprovalSummary();
+  }
+
+  syncEmployeeStatusTabs();
 
 /* =========================
   초기 실행

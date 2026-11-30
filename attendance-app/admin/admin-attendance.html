@@ -1,185 +1,163 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <meta
-      name="viewport"
-      content="
-        width=device-width,
-        initial-scale=1,
-        viewport-fit=cover
-      "
-    >
-    <title>출퇴근관리</title>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, viewport-fit=cover"
+  />
+  <title>오늘 출퇴근 현황 | 우봉라이프</title>
 
-    <link rel="stylesheet" href="../public/css/common.css" />
-    <link rel="stylesheet" href="../public/css/pc.css" />
-    <link rel="stylesheet" href="../public/css/admin.css" />
-    <link rel="stylesheet" href="../public/css/admin-attendance.css" />
+  <link rel="stylesheet" href="../public/css/common.css" />
+  <link rel="stylesheet" href="../public/css/pc.css" />
+  <link rel="stylesheet" href="../public/css/admin.css" />
+  <link rel="stylesheet" href="../public/css/admin-attendance.css" />
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
+
 <body data-admin-page="attendance">
   <div class="admin-layout">
+    <!-- 공통 사이드바: pc.js가 계정 정보와 로그아웃을 함께 표시합니다. -->
     <div id="adminSidebar"></div>
 
     <main class="main">
-      <header class="top-header">
-        <div>
-          <h2>출퇴근관리</h2>
-          <p id="todayDate">오늘 출퇴근 현황과 반복 지각 직원을 확인합니다.</p>
+      <header class="top-header shared-topbar">
+        <strong class="shared-topbar-title">오늘 출퇴근 현황</strong>
+
+        <div class="shared-page-actions">
+          <button type="button" id="excelDownloadBtn">엑셀 다운로드</button>
         </div>
 
-        <div class="header-actions">
-          <button class="download-button" id="excelDownloadBtn" type="button">
-            <span>⬇</span>
-            엑셀 다운로드
-          </button>
-        </div>
+        <div class="header-actions"></div>
       </header>
 
-      <section class="content">
-        <div
-          class="alert-banner"
-          id="monthlyLateAlert"
-          hidden
-        >
+      <div class="at-page">
+        <section class="at-heading" aria-labelledby="at-title">
           <div>
-            <span>⚠️</span>
-            <p id="monthlyLateAlertText"></p>
+            <h1 id="at-title">오늘 출퇴근 현황</h1>
+            <p>현장별 출근 인원과 직원의 근무 상태를 확인하세요.</p>
           </div>
 
-          <button
-            type="button"
-            onclick="location.href='admin-attendance-issue.html'"
-          >
-            지각 직원 확인
-          </button>
-        </div>
+          <div class="at-date">
+            <span>기준일</span>
+            <strong id="todayDate">—</strong>
+          </div>
+        </section>
 
-        <section class="attendance-sub-tabs">
-          <a href="admin-attendance.html" class="attendance-sub-tab active">오늘 출퇴근 현황</a>
-          <a href="admin-attendance-issue.html" class="attendance-sub-tab">지각·미출근 관리</a>
-          <a href="admin-attendance-monthly.html" class="attendance-sub-tab">월간 출근부</a>
-          <a href="admin-attendance-edit.html" class="attendance-sub-tab">출퇴근 기록 수정</a>        </section>
+        <nav class="at-tabs" aria-label="출퇴근 관리 메뉴">
+          <a href="admin-attendance.html" aria-current="page">오늘 출퇴근 현황</a>
+          <a href="admin-attendance-issue.html">지각·미출근 관리</a>
+          <a href="admin-attendance-monthly.html">월간 출근부</a>
+          <a href="admin-attendance-edit.html">출퇴근 기록 수정</a>
+        </nav>
 
-        <section class="stats-grid">
-          <article class="stat-card">
-            <p>출근 완료</p>
-            <strong id="statCheckIn">0</strong> <span>명</span>
+        <section class="at-stats" aria-label="출퇴근 요약">
+          <article class="at-stat at-blue">
+            <span>출근 완료</span>
+            <div><strong id="statCheckIn">—</strong><small>명</small></div>
           </article>
-
-          <article class="stat-card">
-            <p>퇴근 완료</p>
-            <strong id="statDone">0</strong> <span>명</span>
+          <article class="at-stat at-green">
+            <span>퇴근 완료</span>
+            <div><strong id="statDone">—</strong><small>명</small></div>
           </article>
-
-          <article class="stat-card">
-            <p>근무중</p>
-            <strong id="statWorking">0</strong> <span>명</span>
+          <article class="at-stat at-blue">
+            <span>근무 중</span>
+            <div><strong id="statWorking">—</strong><small>명</small></div>
           </article>
-
-          <article class="stat-card warning">
-            <p>지각</p>
-            <strong id="statLate">0</strong> <span>명</span>
+          <article class="at-stat at-amber">
+            <span>지각</span>
+            <div><strong id="statLate">—</strong><small>명</small></div>
           </article>
-
-          <article class="stat-card warning">
-            <p>미출근</p>
-            <strong id="statAbsent">0</strong> <span>명</span>
+          <article class="at-stat at-red">
+            <span>미출근</span>
+            <div><strong id="statAbsent">—</strong><small>명</small></div>
           </article>
-
-          <article class="stat-card dark">
-            <p>위치 오류</p>
-            <strong id="statLocation">0</strong> <span>건</span>
+          <article class="at-stat at-red">
+            <span>위치 오류</span>
+            <div><strong id="statLocation">—</strong><small>건</small></div>
           </article>
         </section>
 
-        <section class="attendance-manage-grid">
-          <article class="panel attendance-panel">
-            <div class="panel-header">
-              <h3>오늘 직원별 출퇴근 현황</h3>
-              <button type="button">전체 보기 ›</button>
-            </div>
+        <aside id="monthlyLateAlert" class="at-alert" hidden>
+          <p id="monthlyLateAlertText"></p>
+          <a href="admin-attendance-issue.html">지각·미출근 관리 →</a>
+        </aside>
 
-            <div class="filter-bar">
+        <section class="at-panel" aria-labelledby="at-list-title">
+          <div class="at-panel-head">
+            <h2 id="at-list-title">직원 출퇴근 목록</h2>
+          </div>
+
+          <div class="at-filters">
+            <label>
+              <span>배정 지역</span>
               <select id="regionFilter">
-                <option value="전체 지역">
-                  전체 지역
-                </option>
+                <option value="전체 지역">전체 지역</option>
               </select>
+            </label>
 
+            <label>
+              <span>근태 상태</span>
               <select id="statusFilter">
-                <option>전체 상태</option>
-                <option>퇴근완료</option>
-                <option>근무중</option>
-                <option>지각</option>
-                <option>미출근</option>
-                <option>위치오류</option>
-                <option>연차</option>
+                <option value="전체 상태">전체 상태</option>
+                <option value="퇴근완료">퇴근 완료</option>
+                <option value="근무중">근무 중</option>
+                <option value="지각">지각</option>
+                <option value="미출근">미출근</option>
+                <option value="위치오류">위치 오류</option>
+                <option value="연차">연차</option>
               </select>
+            </label>
 
-            <input id="employeeSearchInput" type="search" placeholder="직원명, 연락처 검색" />            </div>
+            <label class="at-search">
+              <span>직원 검색</span>
+              <input
+                id="employeeSearchInput"
+                type="search"
+                placeholder="직원명 또는 연락처"
+                autocomplete="off"
+              />
+            </label>
+          </div>
 
-            <div class="attendance-table-wrap">
-              <table class="attendance-table">
-                <thead>
-                  <tr>
-                    <th>직원명</th>
-                    <th>배정 지역</th>
-                    <th>출근</th>
-                    <th>퇴근</th>
-                    <th>근무시간</th>
-                    <th>상태</th>
-                    <th>관리</th>
-                  </tr>
-                </thead>
-
-                <tbody id="attendanceTableBody"></tbody>
-              </table>
-            </div>
-          </article>
-
-          <article class="panel request-panel">
-            <div class="panel-header">
-              <h3>이번 달 지각 3회 이상</h3>
-              <button type="button">전체 보기 ›</button>
-            </div>
-
-            <div class="late-list">
-              <div class="late-item">
-                <div>
-                  <strong>박서연</strong>
-                  <p>디자인팀 · 서면 B구역</p>
-                </div>
-                <span>5회</span>
-              </div>
-
-              <div class="late-item">
-                <div>
-                  <strong>정하윤</strong>
-                  <p>운영팀 · 서면 B구역</p>
-                </div>
-                <span>4회</span>
-              </div>
-
-              <div class="late-item">
-                <div>
-                  <strong>한지우</strong>
-                  <p>현장팀 · 남포동 C구역</p>
-                </div>
-                <span>3회</span>
-              </div>
-            </div>
-          </article>
+          <div class="at-table-scroll" tabindex="0" aria-label="직원 출퇴근 표">
+            <table class="at-table">
+              <thead>
+                <tr>
+                  <th scope="col">직원명</th>
+                  <th scope="col">배정 지역</th>
+                  <th scope="col">출근</th>
+                  <th scope="col">퇴근</th>
+                  <th scope="col">근무시간</th>
+                  <th scope="col">상태</th>
+                  <th scope="col">관리</th>
+                </tr>
+              </thead>
+              <tbody id="attendanceTableBody">
+                <tr>
+                  <td colspan="7" class="at-empty">출퇴근 현황을 불러오는 중입니다.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </section>
-      </section>
+
+        <section class="at-panel" aria-labelledby="at-late-title">
+          <div class="at-panel-head">
+            <h2 id="at-late-title">이번 달 지각 현황</h2>
+            <a class="at-text-link" href="admin-attendance-issue.html">
+              지각·미출근 관리 →
+            </a>
+          </div>
+          <div class="late-list"></div>
+        </section>
+      </div>
     </main>
   </div>
 
   <script src="../public/js/common.js"></script>
   <script type="module" src="../public/js/pc.js"></script>
   <script type="module" src="../public/js/admin-attendance.js?V=31"></script>
-
 </body>
 </html>

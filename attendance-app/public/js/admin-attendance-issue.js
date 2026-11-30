@@ -366,7 +366,7 @@ async function fetchIssueData() {
       ),
 
     supabase.rpc(
-      "admin_get_attendance_location_errors",
+      "admin_get_attendance_location_error_texts",
       {
         p_issue_date:
           todayStr,
@@ -717,103 +717,39 @@ const attendanceIncludedUserIds =
     )
   );
 
-locationErrors =
-  (
-    locationResult.data || []
-  )
-    .filter(
-      (item) =>
-        attendanceIncludedUserIds
-          .has(
-            String(
-              item.user_id
-            )
-          )
+locationErrors = (locationResult.data || [])
+  .filter((item) =>
+    attendanceIncludedUserIds.has(
+      String(item.user_id)
     )
-    .map((item) => {
-      const distance =
-        item.distance_m === null ||
-        item.distance_m === undefined
-          ? null
-          : Number(
-              item.distance_m
-            );
+  )
+  .map((item) => {
+    const message =
+      String(item.error_message || "").trim() ||
+      "위치 오류 안내 내용이 없습니다.";
 
-      const allowedRadius =
-        item.allowed_radius === null ||
-        item.allowed_radius === undefined
-          ? null
-          : Number(
-              item.allowed_radius
-            );
+    let status = "확인 필요";
 
-      let distanceText =
-        "배정 위치를 계산할 수 없음";
+    if (message.includes("벗어났습니다")) {
+      status = "범위 밖";
+    } else if (
+      message.includes("일정") ||
+      message.includes("배정 조건")
+    ) {
+      status = "일정·배정 확인";
+    }
 
-      if (
-        distance !== null &&
-        allowedRadius !== null &&
-        Number.isFinite(
-          distance
-        ) &&
-        Number.isFinite(
-          allowedRadius
-        )
-      ) {
-        distanceText =
-          `지정 위치와 약 ${Math.round(
-            distance
-          )}m 거리 · 허용 ${Math.round(
-            allowedRadius
-          )}m`;
-      }
-
-      return {
-        attemptId:
-          item.id,
-
-        userId:
-          item.user_id,
-
-        name:
-          item.employee_name ||
-          "이름 없음",
-
-        department:
-          item.department ||
-          "부서 없음",
-
-        region:
-          item.workplace_name ||
-          "미배정",
-
-        time:
-          formatTime(
-            item.attempted_at
-          ),
-
-        distance:
-          distanceText,
-
-        status:
-          distance === null ||
-          !Number.isFinite(
-            distance
-          )
-            ? "배정 위치 없음"
-            : (
-                allowedRadius !== null &&
-                Number.isFinite(
-                  allowedRadius
-                ) &&
-                distance <=
-                  allowedRadius
-              )
-              ? "요일·시간대 확인"
-              : "범위 밖",
-      };
-    });
-
+    return {
+      attemptId: item.id,
+      userId: item.user_id,
+      name: item.employee_name || "이름 없음",
+      department: item.department || "소속 없음",
+      time: formatTime(item.attempted_at),
+      message,
+      status,
+    };
+  });
+  
 await applyMonthlyLateCount();
 }
 
@@ -1055,36 +991,52 @@ function renderRepeatLateList() {
 function renderLocationErrors() {
   if (!locationErrorList) return;
 
+  locationErrorList.replaceChildren();
+
   if (locationErrors.length === 0) {
-    locationErrorList.innerHTML = `
-      <p style="padding:16px; color:#888; text-align:center;">
-        위치 오류 출근 시도가 없습니다.
-      </p>
-    `;
+    const empty = document.createElement("p");
+
+    empty.style.padding = "16px";
+    empty.style.color = "#888";
+    empty.style.textAlign = "center";
+    empty.textContent =
+      "해당 날짜의 위치 오류 출근 시도가 없습니다.";
+
+    locationErrorList.append(empty);
     return;
   }
 
-  locationErrorList.innerHTML = locationErrors
-    .map((error) => {
-      return `
-        <div class="location-error-item">
-          <div class="location-error-item-top">
-            <strong>${error.name}</strong>
-            <span>${error.status}</span>
-          </div>
-          <p>
-            ${error.department}
-            ·
-            ${error.region}
-            ·
-            ${error.time}
-            ·
-            ${error.distance}
-          </p>
-        </div>
-      `;
-    })
-    .join("");
+  const fragment = document.createDocumentFragment();
+
+  for (const item of locationErrors) {
+    const card = document.createElement("div");
+    card.className = "location-error-item";
+
+    const top = document.createElement("div");
+    top.className = "location-error-item-top";
+
+    const name = document.createElement("strong");
+    name.textContent = item.name;
+
+    const status = document.createElement("span");
+    status.textContent = item.status;
+
+    top.append(name, status);
+
+    const meta = document.createElement("p");
+    meta.textContent =
+      `${item.department} · ${item.time}`;
+
+    const message = document.createElement("p");
+    message.textContent = item.message;
+    message.style.whiteSpace = "normal";
+    message.style.overflowWrap = "anywhere";
+
+    card.append(top, meta, message);
+    fragment.append(card);
+  }
+
+  locationErrorList.append(fragment);
 }
 
 function openReasonModal(index) {

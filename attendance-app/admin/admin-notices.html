@@ -4,14 +4,15 @@
   <meta charset="UTF-8" />
   <meta
     name="viewport"
-    content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    content="width=device-width, initial-scale=1, viewport-fit=cover"
   />
-
-  <title>공지사항 | 근태관리 Admin</title>
+  <title>공지 목록 | 우봉라이프</title>
 
   <link rel="stylesheet" href="../public/css/common.css" />
   <link rel="stylesheet" href="../public/css/pc.css" />
   <link rel="stylesheet" href="../public/css/admin.css" />
+  <link rel="stylesheet" href="../public/css/admin-notices.css?v=1" />
+  <link rel="stylesheet" href="../public/css/notice-popup.css?v=1" />
 </head>
 
 <body data-admin-page="notices">
@@ -19,198 +20,181 @@
     <div id="adminSidebar"></div>
 
     <main class="main">
-      <header class="top-header">
-        <div>
-          <h2>공지사항</h2>
-          <p>직원에게 전달할 공지와 안내사항을 관리합니다.</p>
-        </div>
-
-        <div class="header-actions">
-          <button class="download-button" type="button" id="addNoticeBtn">
-            + 공지 작성
-          </button>
-        </div>
+      <header class="top-header shared-topbar">
+        <strong class="shared-topbar-title">공지 목록</strong>
+        <div class="shared-page-actions"></div>
+        <div class="header-actions"></div>
       </header>
 
-      <section class="content">
-        <section class="stats-grid notice-summary-grid">
-          <article class="stat-card">
-            <p>전체 공지</p>
-            <strong id="totalNoticeCount">0</strong>
-            <span>건</span>
-          </article>
+      <div class="nt-page" data-notice-screen="list">
+        <section class="nt-heading">
+          <div>
+            <h1>공지사항</h1>
+            <p>직원에게 전달할 공지와 게시 상태를 관리합니다.</p>
+          </div>
 
-          <article class="stat-card warning">
-            <p>중요 공지</p>
-            <strong id="importantNoticeCount">0</strong>
-            <span>건</span>
-          </article>
+          <div class="nt-actions">
+            <button type="button" class="nt-button" id="showDraftsBtn">
+              임시저장 <strong id="draftShortcutCount">—</strong>건
+            </button>
 
-          <article class="stat-card">
-            <p>게시중</p>
-            <strong id="publishedNoticeCount">0</strong>
-            <span>건</span>
-          </article>
-
-          <article class="stat-card dark">
-            <p>임시저장</p>
-            <strong id="draftNoticeCount">0</strong>
-            <span>건</span>
-          </article>
-
-          <article class="stat-card">
-            <p>예약 공지</p>
-            <strong id="scheduledNoticeCount">0</strong>
-            <span>건</span>
-          </article>
-        </section>
-
-        <section class="notice-filter-panel">
-          <div class="notice-filter-group">
-            <input type="text" id="noticeSearchInput" placeholder="공지 제목 검색" />
-
-            <select id="noticeCategoryFilter">
-              <option value="all">전체 분류</option>
-              <option value="전체공지">전체공지</option>
-              <option value="근무안내">근무안내</option>
-              <option value="비품안내">비품안내</option>
-              <option value="긴급공지">긴급공지</option>
-            </select>
-
-            <select id="noticeStatusFilter">
-              <option value="all">전체 상태</option>
-              <option value="게시중">게시중</option>
-              <option value="임시저장">임시저장</option>
-              <option value="예약">예약</option>
-              <option value="게시종료">게시종료</option>
-            </select>
-
-            <select id="noticeTargetFilter">
-              <option value="all">전체 대상</option>
-              <option value="전체 직원">전체 직원</option>
-              <option value="현장팀">현장팀</option>
-              <option value="운영팀">운영팀</option>
-              <option value="서면 B구역">서면 B구역</option>
-              <option value="해운대 A구역">해운대 A구역</option>
-            </select>
+            <a
+              class="nt-button nt-primary"
+              href="admin-notice-write.html"
+            >
+              ＋ 공지 작성
+            </a>
           </div>
         </section>
 
-        <section class="notice-layout">
-          <article class="panel notice-table-panel">
-            <div class="panel-header">
-              <h3>공지 목록</h3>
-            </div>
-
-            <div class="attendance-table-wrap">
-              <table class="attendance-table notice-table">
-                <thead>
-                  <tr>
-                    <th>공지 제목</th>
-                    <th>분류</th>
-                    <th>대상</th>
-                    <th>상태</th>
-                    <th>작성일</th>
-                    <th>조회</th>
-                    <th>관리</th>
-                  </tr>
-                </thead>
-
-                <tbody id="noticeTableBody"></tbody>
-              </table>
-            </div>
-          </article>
-
-          <aside class="panel notice-preview-panel">
-            <div class="panel-header">
-              <h3>공지 미리보기</h3>
-            </div>
-
-            <div class="notice-preview-empty" id="noticePreviewEmpty">
-              공지를 선택하면 내용이 표시됩니다.
-            </div>
-
-            <div class="notice-preview-content" id="noticePreviewContent">
-              <span class="notice-preview-category" id="previewCategory">전체공지</span>
-              <h3 id="previewTitle">공지 제목</h3>
-              <p class="notice-preview-meta" id="previewMeta">대상 · 작성일</p>
-              <div class="notice-preview-body" id="previewBody"></div>
-            </div>
-          </aside>
+        <section class="nt-summary" aria-label="공지 현황">
+          <div>전체 공지 <strong id="totalNoticeCount">—</strong><span>건</span></div>
+          <div>게시 중 <strong id="publishedNoticeCount">—</strong><span>건</span></div>
+          <div>예약 상태 <strong id="scheduledNoticeCount">—</strong><span>건</span></div>
+          <div>임시저장 <strong id="draftNoticeCount">—</strong><span>건</span></div>
         </section>
-      </section>
+
+        <section class="nt-panel">
+          <div class="nt-panel-heading">
+            <h2>공지 목록</h2>
+            <span id="noticeResultCount" class="nt-muted">불러오는 중</span>
+          </div>
+
+          <nav class="nt-tabs" aria-label="공지 상태">
+            <button type="button" data-status="all" aria-pressed="true">
+              전체 <span data-count="all">0</span>
+            </button>
+            <button type="button" data-status="게시중" aria-pressed="false">
+              게시 중 <span data-count="게시중">0</span>
+            </button>
+            <button type="button" data-status="예약" aria-pressed="false">
+              예약 <span data-count="예약">0</span>
+            </button>
+            <button type="button" data-status="임시저장" aria-pressed="false">
+              임시저장 <span data-count="임시저장">0</span>
+            </button>
+            <button type="button" data-status="게시종료" aria-pressed="false">
+              게시 종료 <span data-count="게시종료">0</span>
+            </button>
+          </nav>
+
+          <form class="nt-filters" id="noticeFilterForm">
+            <select id="noticeSearchField" aria-label="검색 범위">
+              <option value="both">제목 + 내용</option>
+              <option value="title">제목</option>
+              <option value="content">내용</option>
+            </select>
+
+            <input
+              type="search"
+              id="noticeSearchInput"
+              placeholder="검색어를 입력해 주세요"
+              aria-label="공지 검색"
+            />
+
+            <select id="noticeCategoryFilter" aria-label="공지 분류">
+              <option value="all">전체 분류</option>
+              <option>전체공지</option>
+              <option>근무안내</option>
+              <option>비품안내</option>
+              <option>긴급공지</option>
+            </select>
+
+            <select id="noticeTargetFilter" aria-label="게시 대상">
+              <option value="all">전체 게시 대상</option>
+            </select>
+
+            <div class="nt-date-filter">
+              <input type="date" id="noticeStartDate" aria-label="작성 시작일" />
+              <span>~</span>
+              <input type="date" id="noticeEndDate" aria-label="작성 종료일" />
+            </div>
+
+            <div class="nt-actions">
+              <button type="button" class="nt-button" id="resetFiltersBtn">
+                초기화
+              </button>
+              <button type="submit" class="nt-button nt-primary">
+                검색
+              </button>
+            </div>
+          </form>
+
+          <p class="nt-filter-note">기간 검색은 작성일을 기준으로 합니다.</p>
+
+          <div
+            class="nt-table-scroll"
+            role="region"
+            aria-label="공지 목록"
+            tabindex="0"
+          >
+            <table class="nt-table">
+              <thead>
+                <tr>
+                  <th class="nt-check-column">
+                    <input
+                      type="checkbox"
+                      id="selectPageCheck"
+                      aria-label="현재 페이지 전체 선택"
+                    />
+                  </th>
+                  <th>번호</th>
+                  <th class="nt-title-column">제목</th>
+                  <th>분류</th>
+                  <th>게시 대상</th>
+                  <th>게시 상태</th>
+                  <th>작성일</th>
+                  <th>조회</th>
+                  <th>관리</th>
+                </tr>
+              </thead>
+              <tbody id="noticeTableBody">
+                <tr>
+                  <td colspan="9" class="nt-empty">
+                    공지사항을 불러오는 중입니다.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="nt-list-tools">
+            <div class="nt-actions">
+              <span id="selectedNoticeCount">0건 선택</span>
+              <button
+                type="button"
+                class="nt-button nt-danger"
+                id="deleteSelectedBtn"
+                disabled
+              >
+                선택 삭제
+              </button>
+            </div>
+
+            <select id="noticePageSize" aria-label="페이지당 표시 개수">
+              <option value="10">10개씩 보기</option>
+              <option value="20">20개씩 보기</option>
+              <option value="50">50개씩 보기</option>
+            </select>
+          </div>
+
+          <div class="nt-pagination-row">
+            <nav id="noticePagination" class="nt-pagination" aria-label="페이지 이동"></nav>
+            <span id="noticePageInfo" class="nt-muted"></span>
+          </div>
+
+          <p class="nt-footnote">
+            중요 공지는 목록 상단에 먼저 표시됩니다.
+          </p>
+        </section>
+
+        <p id="noticeMessage" class="nt-message" role="status"></p>
+      </div>
     </main>
-  </div>
-
-  <div class="notice-modal" id="noticeModal">
-    <div class="notice-modal-content">
-      <div class="notice-modal-header">
-        <h3 id="noticeModalTitle">공지 작성</h3>
-        <button type="button" id="noticeModalCloseBtn">×</button>
-      </div>
-
-      <div class="notice-modal-body">
-        <div class="notice-form-grid">
-          <label class="full">
-            공지 제목
-            <input type="text" id="noticeTitleInput" placeholder="공지 제목 입력" />
-          </label>
-
-          <label>
-            분류
-            <select id="noticeCategoryInput">
-              <option value="전체공지">전체공지</option>
-              <option value="근무안내">근무안내</option>
-              <option value="비품안내">비품안내</option>
-              <option value="긴급공지">긴급공지</option>
-            </select>
-          </label>
-
-          <label>
-            게시 상태
-            <select id="noticeStatusInput">
-              <option value="게시중">게시중</option>
-              <option value="임시저장">임시저장</option>
-              <option value="예약">예약</option>
-              <option value="게시종료">게시종료</option>
-            </select>
-          </label>
-
-          <label>
-            공지 대상
-            <select id="noticeTargetInput">
-              <option value="전체 직원">전체 직원</option>
-              <option value="현장팀">현장팀</option>
-              <option value="운영팀">운영팀</option>
-              <option value="서면 B구역">서면 B구역</option>
-              <option value="해운대 A구역">해운대 A구역</option>
-            </select>
-          </label>
-
-          <label>
-            중요 공지
-            <select id="noticeImportantInput">
-              <option value="false">일반 공지</option>
-              <option value="true">중요 공지</option>
-            </select>
-          </label>
-        </div>
-
-        <label class="notice-content-label">
-          공지 내용
-          <textarea id="noticeContentInput" placeholder="직원에게 전달할 내용을 입력해 주세요."></textarea>
-        </label>
-      </div>
-
-      <div class="notice-modal-footer">
-        <button type="button" class="cancel-btn" id="noticeModalCancelBtn">취소</button>
-        <button type="button" class="save-btn" id="noticeSaveBtn">저장</button>
-      </div>
-    </div>
   </div>
 
   <script src="../public/js/common.js"></script>
   <script type="module" src="../public/js/pc.js"></script>
-  <script type="module" src="../public/js/admin-notices.js"></script>
+  <script type="module" src="../public/js/admin-notices.js?v=1"></script>
 </body>
 </html>

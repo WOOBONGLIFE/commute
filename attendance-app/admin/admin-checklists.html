@@ -2,21 +2,15 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta
-    name="viewport"
-    content="
-      width=device-width,
-      initial-scale=1,
-      viewport-fit=cover
-    "
-  >
+  <meta name="viewport" content=" width=device-width, initial-scale=1, viewport-fit=cover " >
 
-  <title>청소 점검표 | 관리자</title>
+  <title>점검표 | 우봉라이프</title>
 
   <link rel="stylesheet" href="../public/css/common.css" />
   <link rel="stylesheet" href="../public/css/pc.css" />
   <link rel="stylesheet" href="../public/css/admin.css" />
   <link rel="stylesheet" href="../public/css/admin-workflow.css" />
+  <link rel="stylesheet" href="../public/css/admin-checklists.css" />
 </head>
 
 <body data-admin-page="checklists">
@@ -24,226 +18,379 @@
     <div id="adminSidebar"></div>
 
     <main class="main">
-      <header class="top-header">
-        <div>
-          <h2>청소 점검표</h2>
-
-          <p>
-            점검 항목을 만들고 현장별 점검표에
-            필요한 항목을 배정합니다.
-          </p>
-        </div>
+      <header class="top-header shared-topbar">
+        <strong class="shared-topbar-title">점검표</strong>
+        <div class="shared-page-actions"></div>
         <div class="header-actions"></div>
       </header>
 
-      <section class="content">
-        <section class="workflow-two-column">
-          <article class="panel workflow-panel">
-            <div class="panel-header">
+      <section class="cl-page" data-checklist-tabs>
+        <div
+          class="cl-kind-tabs"
+          role="tablist"
+          aria-label="점검표 종류"
+        >
+          <button
+            id="cleaningChecklistTab"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            aria-controls="cleaningChecklistPanel"
+          >
+            청소 점검표
+          </button>
+
+          <button
+            id="facilityChecklistTab"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="facilityChecklistPanel"
+            tabindex="-1"
+          >
+            시설 점검표
+          </button>
+        </div>
+
+        <!-- 청소 점검표 전체 -->
+
+        <div
+          id="cleaningChecklistPanel"
+          class="cl-type-page"
+          role="tabpanel"
+          aria-labelledby="cleaningChecklistTab"
+        >
+          <section id="checklistSubmissions" class="cl-panel cl-submissions">
+            <div class="cl-panel-heading">
               <div>
-                <h3>점검 항목 보관함</h3>
-                <p>모든 현장에서 사용할 항목을 관리합니다.</p>
-              </div>
-
-              <span id="checklistItemCount">0개</span>
-            </div>
-
-            <div class="workflow-panel-body">
-              <form
-                id="checklistItemForm"
-                class="workflow-inline-form"
-              >
-                <input
-                  id="checklistItemInput"
-                  type="text"
-                  maxlength="100"
-                  placeholder="예: 바닥 청소 상태 확인"
-                  required
-                />
-
-                <button type="submit">
-                  항목 추가
-                </button>
-              </form>
-
-              <div
-                id="checklistCatalog"
-                class="workflow-item-list"
-              >
-                <p class="workflow-list-empty">
-                  점검 항목을 불러오는 중입니다.
+                <h2>청소 점검표 제출 내역</h2>
+                <p class="cl-description">
+                  제출된 점검 결과와 사진을 확인합니다.
                 </p>
               </div>
-              
-              <section class="app-custom-item-section">
-                <div class="app-custom-item-header">
-                  <div>
-                    <strong>앱에서 추가된 항목</strong>
 
-                    <p>
-                      팀장이 앱에서 직접 추가한 항목입니다.
-                      필요한 항목은 현장 공통 항목으로 전환할 수 있습니다.
-                    </p>
-                  </div>
-
-                  <span id="appCustomItemCount">
-                    0개
-                  </span>
-                </div>
-
-                <div
-                  id="appCustomChecklistCatalog"
-                  class="app-custom-item-list"
-                >
-                  <p class="workflow-list-empty">
-                    앱 추가 항목을 불러오는 중입니다.
-                  </p>
-                </div>
-              </section>
-            </div>
-          </article>
-
-          <article class="panel workflow-panel checklist-assignment-panel">
-            <div class="panel-header">
-              <div>
-                <h3>현장 점검표 구성</h3>
-                <p> 현장을 선택하고 앱에 표시할 점검 항목과 순서를 설정합니다. </p> </div>
-
-              <span id="assignedItemCount"> 0개 선택 </span>
+              <span id="submissionCount" class="cl-count">0건</span>
             </div>
 
-            <div class="workflow-panel-body">
-              <label class="workflow-field checklist-workplace-field">
-                <span>적용할 현장</span>
+            <div class="cl-submission-filters">
+              <label class="cl-field">
+                <span>제출 날짜</span>
+                <input id="submissionDateFilter" type="date" />
+              </label>
 
-                <select id="checklistWorkplaceSelect">
-                  <option value="">
-                    현장을 불러오는 중입니다.
-                  </option>
+              <label class="cl-field">
+                <span>현장</span>
+                <select id="submissionWorkplaceFilter">
+                  <option value="all">전체 현장</option>
                 </select>
               </label>
 
-              <section class="checklist-setting-section">
-                <div class="checklist-setting-title">
-                  <div>
-                    <strong>표시 항목 선택</strong>
-                    <p> 체크한 항목만 해당 현장의 앱에 표시됩니다. </p>
-                  </div>
-                </div>
+              <label class="cl-field">
+                <span>직원 검색</span>
+                <input
+                  id="submissionSearchInput"
+                  type="search"
+                  placeholder="직원명 검색"
+                  autocomplete="off"
+                />
+              </label>
 
-                <div
-                  id="workplaceChecklistItems"
-                  class="workflow-item-list checklist-selection-list"
+              <button id="submissionFilterResetBtn" type="button">
+                필터 초기화
+              </button>
+            </div>
+
+            <div
+              class="cl-submission-table-wrap"
+              role="region"
+              aria-label="청소점검표 제출 목록"
+              tabindex="0"
+            >
+              <table class="cl-submission-table">
+                <thead>
+                  <tr>
+                    <th scope="col">제출일시</th>
+                    <th scope="col">현장</th>
+                    <th scope="col">직원</th>
+                    <th scope="col">완료 수</th>
+                    <th scope="col">완료한 항목</th>
+                    <th scope="col">점검 메모</th>
+                    <th scope="col">관리</th>
+                  </tr>
+                </thead>
+
+                <tbody id="submissionTableBody">
+                  <tr>
+                    <td colspan="7" class="cl-empty">
+                      제출 내역을 불러오는 중입니다.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <div class="cl-group-heading">
+            <h2>점검표 구성</h2>
+            <p>현장에 표시할 청소 점검 항목을 선택하세요.</p>
+          </div>
+
+          <section
+            id="checklistConfiguration"
+            class="cl-workspace"
+            aria-label="현장 점검표 구성"
+          >
+            <!-- 점검 항목 보관함 -->
+            <article class="cl-panel cl-library">
+              <div class="cl-panel-heading">
+                <h2>점검 항목 보관함</h2>
+                <span id="checklistItemCount" class="cl-count">0개</span>
+              </div>
+
+              <p class="cl-description">
+                모든 현장에서 사용할 공통 항목입니다.
+              </p>
+
+              <form id="checklistItemForm" class="cl-add-form">
+                <label class="cl-field">
+                  <span>새 점검 항목</span>
+                  <input
+                    id="checklistItemInput"
+                    type="text"
+                    maxlength="100"
+                    placeholder="예: 바닥 청소 상태 확인"
+                    required
+                  />
+                </label>
+
+                <button type="submit" class="cl-primary">
+                  + 항목 추가
+                </button>
+              </form>
+
+              <div id="checklistCatalog" class="cl-catalog">
+                <p class="cl-empty">점검 항목을 불러오는 중입니다.</p>
+              </div>
+
+              <div class="cl-tip">
+                목록에서 체크하면 현장 점검표에 추가됩니다.
+              </div>
+
+              <details class="cl-custom-section">
+                <summary>
+                  <span>앱에서 추가된 항목</span>
+                  <span id="appCustomItemCount" class="cl-count">0개</span>
+                </summary>
+
+                <p class="cl-description">
+                  직원이 앱에서 추가한 항목을 확인하고 관리합니다.
+                </p>
+
+                <div id="appCustomChecklistCatalog" class="cl-custom-list">
+                  <p class="cl-empty">앱 추가 항목을 불러오는 중입니다.</p>
+                </div>
+              </details>
+            </article>
+
+            <!-- 현장 점검표 구성 -->
+            <article class="cl-panel cl-configuration">
+              <div class="cl-panel-heading">
+                <h2>현장 점검표 구성</h2>
+                <span id="assignedItemCount" class="cl-count">0개 선택</span>
+              </div>
+
+              <label class="cl-field cl-workplace">
+                <span>적용할 현장</span>
+                <select id="checklistWorkplaceSelect">
+                  <option value="">현장을 불러오는 중입니다.</option>
+                </select>
+              </label>
+
+              <div class="cl-section-heading">
+                <h3>표시 항목 선택</h3>
+                <p>선택한 항목만 해당 현장의 앱에 표시됩니다.</p>
+              </div>
+
+              <div
+                id="workplaceChecklistItems"
+                class="cl-selection checklist-selection-list"
+              >
+                <p class="cl-empty">현장을 선택해 주세요.</p>
+              </div>
+
+              <div class="cl-save-area">
+                <button
+                  id="saveWorkplaceChecklistBtn"
+                  class="cl-primary"
+                  type="button"
                 >
-                  <p class="workflow-list-empty">
-                    현장을 선택해 주세요.
-                  </p>
-                </div>
-              </section>
+                  현장 점검표 저장
+                </button>
 
-              <section class="checklist-preview-section">
-                <div class="checklist-setting-title">
-                  <div>
-                    <strong>앱 표시 미리보기</strong>
-                    <p> 아래 순서대로 직원 앱의 점검표에 표시됩니다. </p>
-                  </div>
+                <p
+                  id="checklistSaveMessage"
+                  class="cl-save-message"
+                  role="status"
+                ></p>
+              </div>
+            </article>
 
-                  <span>위·아래 버튼으로 순서 변경</span>
-                </div>
+            <!-- 선택 항목 미리보기 -->
+            <aside class="cl-panel cl-preview">
+              <div class="cl-panel-heading">
+                <h2>앱 표시 미리보기</h2>
+              </div>
 
-                <div class="checklist-preview-table-wrap">
-                  <table class="checklist-preview-table">
+              <p class="cl-description">
+                선택된 항목과 표시 순서를 확인하세요.
+              </p>
+
+              <div class="cl-device">
+                <div class="cl-device-speaker" aria-hidden="true"></div>
+
+                <div class="cl-device-title">청소점검표</div>
+                <p class="cl-device-description">현장별 선택 항목</p>
+
+                <div class="cl-preview-table-wrap">
+                  <table class="cl-preview-table">
                     <thead>
                       <tr>
-                        <th>순서</th>
-                        <th>선택 항목</th>
-                        <th>순서 변경</th>
+                        <th scope="col">순서</th>
+                        <th scope="col">점검 항목</th>
+                        <th scope="col">이동</th>
                       </tr>
                     </thead>
-
                     <tbody id="checklistPreviewTableBody">
                       <tr>
-                        <td
-                          colspan="3"
-                          class="checklist-preview-empty"
-                        >
+                        <td colspan="3" class="checklist-preview-empty">
                           선택된 항목이 없습니다.
                         </td>
                       </tr>
                     </tbody>
                   </table>
                 </div>
-              </section>
 
-              <button
-                id="saveWorkplaceChecklistBtn"
-                class="workflow-primary checklist-save-button"
-                type="button"
-              >
-                현장 점검표 저장
-              </button>
+                <div class="cl-device-note">
+                  실제 앱에서는 점검 결과와 사진을 제출합니다.
+                </div>
+              </div>
 
-              <p
-                id="checklistSaveMessage"
-                class="workflow-save-message"
-              ></p>
+              <div class="cl-tip">
+                위·아래 버튼으로 순서를 변경한 뒤 저장하세요.
+              </div>
+            </aside>
+          </section>
+        </div>
+
+        <!-- 시설 점검표 전체 -->
+        <div
+          id="facilityChecklistPanel"
+          class="cl-type-page"
+          role="tabpanel"
+          aria-labelledby="facilityChecklistTab"
+          hidden
+        >
+          <section class="cl-panel cl-submissions">
+            <div class="cl-panel-heading">
+              <h2>시설 점검표 제출 내역</h2>
+              <span class="cl-count">0건</span>
             </div>
-          </article>
-        </section>
 
-        <section class="panel workflow-submission-panel">
-					<div class="panel-header">
-						<div>
-							<h3>청소 점검표 제출 내역</h3>
-							<p> 팀장이 앱에서 제출한 현장별 점검 결과입니다. </p> 
-						</div>
+            <p class="cl-empty">
+              시설 점검표 제출 기능을 연결한 후 내역이 표시됩니다.
+            </p>
+          </section>
 
-						<span id="submissionCount">0건</span>
-					</div>
+          <div class="cl-group-heading">
+            <h2>점검표 구성</h2>
+            <p>현장에 표시할 시설 점검 항목을 선택하세요.</p>
+          </div>
 
-					<div class="workflow-panel-body">
-						<div class="workflow-submission-filter">
-							<input id="submissionDateFilter" type="date" aria-label="제출 날짜" />
-							<select id="submissionWorkplaceFilter">
-								<option value="all">전체 현장</option>
-							</select>
+          <div class="cl-workspace">
+            <article class="cl-panel cl-library">
+              <div class="cl-panel-heading">
+                <h2>점검 항목 보관함</h2>
+                <span class="cl-count">0개</span>
+              </div>
 
-							<input
-									id="submissionSearchInput"
-									type="search"
-									placeholder="직원명 검색"
-							/>
+              <p class="cl-description">
+                시설 점검에 사용할 항목을 관리합니다.
+              </p>
 
-							<button id="submissionFilterResetBtn" type="button" >
-									필터 초기화
-							</button>
-						</div>
+              <div class="cl-empty">
+                시설 점검 항목이 없습니다.
+              </div>
 
-						<div class="attendance-table-wrap">
-							<table class="attendance-table workflow-submission-table">
-								<thead>
-								<tr>
-										<th>제출일시</th>
-										<th>현장</th>
-										<th>직원</th>
-										<th>완료 수</th>
-										<th>완료한 항목</th>
-										<th>점검 메모</th>
-                    <th>상세</th>
-								</tr>
-								</thead>
+              <div class="cl-tip">
+                목록에서 체크하면 현장 점검표에 추가됩니다.
+              </div>
+            </article>
 
-								<tbody id="submissionTableBody">
-									<tr>
-											<td colspan="7" class="workflow-empty" >
-											제출 내역을 불러오는 중입니다.
-											</td>
-									</tr>
-								</tbody>
-							</table>
-						</div>
-					</div>
-				</section>
+            <article class="cl-panel cl-configuration">
+              <div class="cl-panel-heading">
+                <h2>현장 점검표 구성</h2>
+                <span class="cl-count">0개 선택</span>
+              </div>
+
+              <label class="cl-field cl-workplace">
+                <span>적용할 현장</span>
+                <select id="facilityWorkplaceSelect">
+                  <option value="">현장을 불러오는 중입니다.</option>
+                </select>
+              </label>
+
+              <div class="cl-section-heading">
+                <h3>표시 항목 선택</h3>
+                <p>시설 점검 항목을 등록한 후 구성할 수 있습니다.</p>
+              </div>
+
+              <div class="cl-empty">
+                선택할 시설 점검 항목이 없습니다.
+              </div>
+
+              <div class="cl-save-area">
+                <button type="button" class="cl-primary" disabled>
+                  현장 점검표 저장
+                </button>
+                <p class="cl-description">
+                  시설 점검표 저장 기능 연결 전입니다.
+                </p>
+              </div>
+            </article>
+
+            <aside class="cl-panel cl-preview">
+              <div class="cl-panel-heading">
+                <h2>앱 표시 미리보기</h2>
+              </div>
+
+              <p class="cl-description">
+                시설 점검 항목의 표시 영역입니다.
+              </p>
+
+              <div class="cl-device">
+                <div class="cl-device-speaker" aria-hidden="true"></div>
+                <div class="cl-device-title">시설 점검표</div>
+
+                <p
+                  class="cl-device-description"
+                  id="facilityPreviewWorkplace"
+                >
+                  현장을 선택해 주세요.
+                </p>
+
+                <div class="cl-preview-table-wrap">
+                  <p class="cl-empty">
+                    선택된 항목이 없습니다.
+                  </p>
+                </div>
+
+                <div class="cl-device-note">
+                  시설 점검 기능 연결 후 실제 앱에 반영됩니다.
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
       </section>
     </main>
   </div>
@@ -427,5 +574,6 @@
   <script src="../public/js/common.js"></script>
   <script type="module" src="../public/js/pc.js" ></script>
 	<script type="module" src="../public/js/admin-checklists.js?v=1" ></script>
+  <script type="module" src="../public/js/admin-checklist-tabs.js" ></script> 
 </body>
 </html>

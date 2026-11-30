@@ -939,12 +939,51 @@ async function fetchEmployeeDepartments() {
   renderDepartmentTable();
 }
 
+function getFilteredDepartments() {
+  const keyword = String(
+    document.getElementById("departmentSearchInput")?.value || ""
+  )
+    .trim()
+    .toLowerCase();
+
+  const status =
+    document.getElementById("departmentStatusFilter")?.value || "all";
+
+  return employeeDepartments.filter((department) => {
+    const name = String(department.name || "").toLowerCase();
+    const description = String(
+      department.description || ""
+    ).toLowerCase();
+
+    const matchesKeyword =
+      !keyword ||
+      name.includes(keyword) ||
+      description.includes(keyword);
+
+    const matchesStatus =
+      status === "all" ||
+      (status === "active" && department.is_active !== false) ||
+      (status === "inactive" && department.is_active === false);
+
+    return matchesKeyword && matchesStatus;
+  });
+}
+
+document
+  .getElementById("departmentSearchInput")
+  ?.addEventListener("input", renderDepartmentTable);
+
+document
+  .getElementById("departmentStatusFilter")
+  ?.addEventListener("change", renderDepartmentTable);
 
 function renderDepartmentTable() {
-  departmentListCount.textContent =
-    `${employeeDepartments.length}개 소속`;
+  const filteredDepartments = getFilteredDepartments();
 
-  if (!employeeDepartments.length) {
+  departmentListCount.textContent =
+    `${filteredDepartments.length}개 소속`;
+
+  if (!filteredDepartments.length) {
     departmentTableBody.innerHTML = `
       <tr>
         <td
@@ -955,7 +994,7 @@ function renderDepartmentTable() {
             color:#737373;
           "
         >
-          등록된 소속이 없습니다.
+          조건에 맞는 소속이 없습니다.
         </td>
       </tr>
     `;
@@ -964,7 +1003,7 @@ function renderDepartmentTable() {
   }
 
   departmentTableBody.innerHTML =
-    employeeDepartments
+    filteredDepartments
       .map((department) => {
         const employeeCount =
           getDepartmentEmployeeCount(

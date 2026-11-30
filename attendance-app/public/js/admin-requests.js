@@ -39,7 +39,7 @@ const typeClassNames = {
   annual_leave: "annual-leave",
   supply_request: "supply",
   general_request: "general",
-  phone_change: "phone",
+  phone_change: "request-phone",
   profile_change: "profile",
 };
 

@@ -747,9 +747,6 @@ function renderEmployeeTable() {
           <tr>
             <td>
               <div class="monthly-employee-name">
-                <span class="monthly-employee-avatar">
-                  ${escapeHtml(summary.name.slice(0, 1))}
-                </span>
 
                 <strong>
                   ${escapeHtml(summary.name)}

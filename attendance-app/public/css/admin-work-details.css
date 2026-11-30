@@ -1,191 +1,570 @@
-.work-detail-links {
+body[data-admin-page="work-details"] {
+  --wd-ink: #1b2e49;
+  --wd-muted: #708198;
+  --wd-line: #dce7f3;
+  --wd-blue: #1763c1;
+}
+
+.wd-page,
+.wd-page *,
+.position-modal,
+.position-modal * {
+  box-sizing: border-box;
+}
+
+/* 본문과 제목 */
+
+.wd-page {
   display: grid;
-  grid-template-columns:
-    repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  margin-bottom: 20px;
+  gap: 18px;
+  width: 100%;
+  max-width: 1700px;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 22px clamp(14px, 2vw, 28px) 36px;
+  color: var(--wd-ink);
 }
 
-.work-detail-link-card {
-  display: grid;
-  grid-template-columns: 48px 1fr auto;
-  align-items: center;
-  gap: 13px;
-  min-height: 88px;
-  padding: 16px;
-  border: 1px solid #e5e7eb;
-  border-radius: 14px;
-  background: #fff;
-  color: inherit;
-  text-decoration: none;
-  transition:
-    border-color 0.15s,
-    transform 0.15s,
-    box-shadow 0.15s;
-}
-
-.work-detail-link-card:hover {
-  border-color: #93c5fd;
-  transform: translateY(-1px);
-  box-shadow:
-    0 8px 20px
-    rgba(15, 23, 42, 0.07);
-}
-
-.work-detail-link-card > span {
+.wd-heading {
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  background: #eff6ff;
-  color: #2563eb;
-  font-size: 12px;
-  font-weight: 800;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
 }
 
-.work-detail-link-card strong {
+.wd-heading h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 750;
+  line-height: 1.4;
+  letter-spacing: -0.6px;
+}
+
+.wd-heading p {
+  margin: 5px 0 0;
+  color: var(--wd-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.wd-page .wd-outline-button,
+.wd-page .wd-primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-height: 35px;
+  margin: 0;
+  padding: 7px 12px;
+  border: 1px solid #cbdcf0;
+  border-radius: 7px;
+  background: #fff;
+  color: #365a85;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.wd-page .wd-primary-button {
+  border-color: #1763c1;
+  background: #176bd2;
+  color: #fff;
+}
+
+.wd-page .wd-primary-button:hover {
+  background: #105bb9;
+}
+
+.wd-page .wd-outline-button:hover {
+  background: #f0f6fd;
+}
+
+/* 상단 요약 */
+
+.wd-summary {
+  display: grid;
+  grid-template-columns: 1.3fr repeat(4, minmax(0, 1fr));
+  align-items: center;
+  gap: 0;
+  padding: 19px 16px;
+  border: 1px solid #dce8f7;
+  border-radius: 11px;
+  background: #f0f6ff;
+}
+
+.wd-summary-intro {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 0 12px 0 4px;
+}
+
+.wd-summary-icon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  place-items: center;
+  border: 1px solid #d1e3fa;
+  border-radius: 12px;
+  background: #fff;
+  color: #6298d4;
+}
+
+.wd-summary-icon svg,
+.wd-related-link svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wd-summary-intro strong {
   display: block;
-  margin-bottom: 5px;
-  color: #171717;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.wd-summary-intro small {
+  display: block;
+  margin-top: 4px;
+  color: var(--wd-muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.wd-summary article {
+  min-width: 0;
+  padding: 0 22px;
+  border-left: 1px solid #cbdcf1;
+}
+
+.wd-summary article p {
+  margin: 0 0 5px;
+  color: #576e8d;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.wd-summary article > div {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  line-height: 1.2;
+}
+
+.wd-summary article strong {
+  font-size: 27px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.wd-summary article span {
   font-size: 15px;
 }
 
-.work-detail-link-card p {
-  margin: 0;
-  color: #737373;
-  font-size: 12px;
+.wd-summary .wd-summary-warning > div {
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: #fff0d3;
+  color: #b97516;
 }
 
-.work-detail-link-card b {
-  color: #a3a3a3;
-  font-size: 24px;
-}
+/* 직급·소속 패널 */
 
-.position-filter-panel {
-  margin-bottom: 20px;
-  padding: 16px;
-  border: 1px solid #e5e7eb;
-  border-radius: 14px;
-  background: #fff;
-}
-
-.position-filter-group {
+.wd-management-grid {
   display: grid;
-  grid-template-columns:
-    minmax(220px, 1fr)
-    minmax(150px, 220px);
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 16px;
+  min-width: 0;
 }
 
-.position-filter-group input,
-.position-filter-group select {
-  width: 100%;
-  height: 44px;
-  padding: 0 13px;
-  border: 1px solid #d4d4d4;
-  border-radius: 9px;
+.wd-panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--wd-line);
+  border-radius: 11px;
   background: #fff;
-  font-size: 14px;
 }
 
-.position-filter-group input:focus,
-.position-filter-group select:focus {
-  border-color: #2563eb;
-  outline: none;
-  box-shadow:
-    0 0 0 3px
-    rgba(37, 99, 235, 0.1);
-}
-
-.position-status {
-  display: inline-flex;
-  align-items: center;
-  min-height: 28px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.position-status.active {
-  background: #dcfce7;
-  color: #15803d;
-}
-
-.position-status.inactive {
-  background: #f3f4f6;
-  color: #737373;
-}
-
-.position-employee-count {
-  display: inline-flex;
-  align-items: center;
-  min-height: 28px;
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: #f3f4f6;
-  color: #525252;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.position-action-group {
+.wd-management-panel {
   display: flex;
-  gap: 6px;
-  white-space: nowrap;
+  flex-direction: column;
 }
 
-.position-delete-button {
-  color: #dc2626;
-}
-
-.work-planned-panel {
-  margin-top: 20px;
-}
-
-.planned-feature-grid {
-  display: grid;
-  grid-template-columns:
-    repeat(3, minmax(0, 1fr));
+.wd-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
-  padding: 18px;
+  padding: 18px 18px 14px;
 }
 
-.planned-feature-grid article {
-  min-height: 130px;
-  padding: 16px;
-  border: 1px dashed #d4d4d4;
-  border-radius: 12px;
-  background: #fafafa;
+.wd-panel-head > div {
+  min-width: 0;
 }
 
-.planned-feature-grid article > span {
-  display: inline-flex;
-  margin-bottom: 13px;
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: #e5e7eb;
-  color: #737373;
-  font-size: 11px;
-  font-weight: 700;
+.wd-title-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
 }
 
-.planned-feature-grid strong {
-  display: block;
-  margin-bottom: 7px;
-  color: #262626;
-  font-size: 14px;
-}
-
-.planned-feature-grid p {
+.wd-page h2 {
   margin: 0;
-  color: #737373;
+  color: var(--wd-ink);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: -0.4px;
+}
+
+.wd-panel-head p {
+  margin: 5px 0 0;
+  color: var(--wd-muted);
   font-size: 12px;
   line-height: 1.6;
 }
+
+.wd-count {
+  display: inline-flex;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #edf5ff;
+  color: #2867ac;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.wd-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(120px, 0.6fr);
+  gap: 10px;
+  padding: 0 18px 16px;
+}
+
+.wd-filters input,
+.wd-filters select {
+  width: 100%;
+  min-width: 0;
+  height: 37px;
+  margin: 0;
+  padding: 7px 10px;
+  border: 1px solid #cbdcf0;
+  border-radius: 7px;
+  background: #fff;
+  color: var(--wd-ink);
+  font: inherit;
+  font-size: 12px;
+}
+
+.wd-filters input::placeholder {
+  color: #8999ad;
+}
+
+.wd-filters input:focus,
+.wd-filters select:focus {
+  border-color: #75a1d8;
+  outline: 2px solid #e0edff;
+  outline-offset: 1px;
+}
+
+/* 표 */
+
+.wd-table-scroll {
+  min-width: 0;
+  max-height: 430px;
+  margin: 0 12px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #c1d2e5 #f4f7fb;
+}
+
+.wd-table-scroll:focus-visible {
+  outline: 2px solid #8ab5e7;
+  outline-offset: -2px;
+}
+
+.wd-table {
+  width: 100%;
+  min-width: 630px;
+  margin: 0;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.wd-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 10px 8px;
+  border: 0;
+  border-bottom: 1px solid #dce7f3;
+  background: #eff5fc;
+  color: #526784;
+  font-size: 11px;
+  font-weight: 650;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.wd-table td {
+  height: auto;
+  padding: 12px 8px;
+  border: 0;
+  border-bottom: 1px solid #edf2f8;
+  background: #fff;
+  color: #354c69;
+  text-align: left;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+.wd-table tbody tr:hover td {
+  background: #f8fbff;
+}
+
+.wd-table th:first-child,
+.wd-table td:first-child {
+  text-align: center;
+}
+
+.wd-table td strong,
+.wd-table .department-name-cell strong {
+  color: #203955;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.wd-table td:nth-child(3) {
+  color: #718198;
+  font-size: 11px;
+}
+
+.wd-table td[colspan] {
+  padding: 30px 12px;
+  color: var(--wd-muted);
+  text-align: center;
+}
+
+.wd-page .position-employee-count,
+.wd-page .department-employee-count {
+  display: inline-flex;
+  padding: 2px 5px;
+  border-radius: 5px;
+  background: #edf5ff;
+  color: #216ac0;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.wd-page .position-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.wd-page .position-status::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.wd-page .position-status.active {
+  color: #24865e;
+}
+
+.wd-page .position-status.inactive {
+  color: #8b97a8;
+}
+
+.wd-page .position-action-group,
+.wd-page .department-action-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.wd-page .table-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-height: 27px;
+  margin: 0;
+  padding: 3px 7px;
+  border: 1px solid #d4e0ef;
+  border-radius: 6px;
+  background: #fff;
+  color: #4a6585;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.wd-page .table-action-btn:hover {
+  border-color: #9ebce0;
+  background: #edf5ff;
+}
+
+.wd-page .position-delete-button,
+.wd-page .department-delete-button {
+  color: #ad5863;
+}
+
+.wd-panel-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 7px 12px;
+  margin-top: auto;
+  padding: 13px 18px;
+  border-top: 1px solid #e7eef7;
+  background: #fafcff;
+  color: #77879d;
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.wd-panel-footer p {
+  margin: 0;
+}
+
+/* 관련 설정 */
+
+.wd-related,
+.wd-planned {
+  padding: 16px 18px;
+}
+
+.wd-related-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.wd-related-link {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+  padding: 13px 15px;
+  border: 1px solid #e0e8f2;
+  border-radius: 8px;
+  color: #246bc3;
+  text-decoration: none;
+}
+
+.wd-related-link:hover {
+  border-color: #a7c4e7;
+  background: #f6faff;
+}
+
+.wd-related-link svg {
+  flex: 0 0 24px;
+}
+
+.wd-related-link > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  min-width: 0;
+  flex: 1;
+}
+
+.wd-related-link strong {
+  color: #294768;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.wd-related-link p {
+  margin: 0;
+  color: #7a8ba0;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.wd-related-link > span {
+  flex: 0 0 auto;
+  color: #7e94b0;
+  font-size: 22px;
+}
+
+/* 개발 예정 */
+
+.wd-planned-badge {
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: #eef1f5;
+  color: #7d8899;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.wd-planned-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.wd-planned-grid article {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #e5eaf1;
+  border-radius: 8px;
+  background: #f7f9fc;
+}
+
+.wd-planned-grid strong {
+  color: #7d899b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.wd-planned-grid p {
+  margin: 5px 0 0;
+  color: #93a0b2;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+/* 기존 직급·소속 팝업 */
 
 .position-modal {
   position: fixed;
@@ -195,7 +574,7 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(15, 23, 42, 0.48);
+  background: rgba(20, 39, 64, 0.4);
 }
 
 .position-modal.open {
@@ -205,40 +584,50 @@
 .position-modal-content {
   width: min(540px, 100%);
   max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
   overflow-y: auto;
-  border-radius: 18px;
+  border: 1px solid #d8e4f1;
+  border-radius: 13px;
   background: #fff;
-  box-shadow:
-    0 24px 60px
-    rgba(15, 23, 42, 0.24);
+  box-shadow: 0 20px 60px rgba(27, 55, 90, 0.18);
+  scrollbar-width: thin;
 }
 
 .position-modal-header {
   display: flex;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 20px;
-  padding: 22px 24px 18px;
-  border-bottom: 1px solid #e5e7eb;
+  gap: 16px;
+  padding: 20px 22px 17px;
+  border-bottom: 1px solid #e2ebf5;
 }
 
 .position-modal-header h3 {
   margin: 0;
-  font-size: 20px;
+  color: #1b2e49;
+  font-size: 18px;
+  font-weight: 700;
 }
 
 .position-modal-header p {
-  margin: 6px 0 0;
-  color: #737373;
-  font-size: 13px;
+  margin: 5px 0 0;
+  color: #70839b;
+  font-size: 12px;
+  line-height: 1.6;
 }
 
 .position-modal-header > button {
-  width: 36px;
-  height: 36px;
-  border: 0;
-  border-radius: 9px;
-  background: #f5f5f5;
-  color: #525252;
+  display: grid;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  place-items: center;
+  border: 1px solid #d9e4f0;
+  border-radius: 7px;
+  background: #fff;
+  color: #617994;
   font-size: 23px;
   cursor: pointer;
 }
@@ -247,62 +636,77 @@
   display: flex;
   flex-direction: column;
   gap: 17px;
-  padding: 22px 24px;
+  padding: 20px 22px;
 }
 
 .position-modal-body > label {
   display: flex;
   flex-direction: column;
   gap: 7px;
-  color: #262626;
-  font-size: 13px;
-  font-weight: 700;
+  min-width: 0;
+  margin: 0;
+  color: #435b77;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .position-modal-body input,
 .position-modal-body textarea {
   width: 100%;
-  border: 1px solid #d4d4d4;
-  border-radius: 9px;
+  min-width: 0;
+  margin: 0;
+  padding: 9px 11px;
+  border: 1px solid #cbdcf0;
+  border-radius: 7px;
   background: #fff;
+  color: #243c59;
   font: inherit;
+  font-size: 13px;
   font-weight: 400;
 }
 
 .position-modal-body input[type="text"],
 .position-modal-body input[type="number"] {
-  height: 44px;
-  padding: 0 12px;
+  height: 40px;
 }
 
 .position-modal-body textarea {
   min-height: 86px;
-  padding: 12px;
   resize: vertical;
 }
 
-.position-modal-body small {
-  color: #737373;
-  font-size: 12px;
-  font-weight: 400;
+.position-modal-body input:focus,
+.position-modal-body textarea:focus {
+  outline: 2px solid #dcecff;
+  outline-offset: 1px;
+  border-color: #6b9cdb;
 }
 
-.position-active-option {
-  flex-direction: row !important;
+.position-modal-body small {
+  color: #8090a3;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+.position-modal-body > .position-active-option {
+  flex-direction: row;
   align-items: center;
-  min-height: 64px;
-  padding: 12px 14px;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  background: #fafafa;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #dce7f3;
+  border-radius: 8px;
+  background: #f6faff;
   cursor: pointer;
 }
 
-.position-active-option input {
-  width: 19px;
-  height: 19px;
-  flex: 0 0 auto;
-  accent-color: #2563eb;
+.position-active-option input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  padding: 0;
+  appearance: auto;
+  accent-color: #176bd2;
 }
 
 .position-active-option span {
@@ -312,158 +716,142 @@
 }
 
 .position-permission-guide {
-  padding: 14px;
-  border-radius: 10px;
-  background: #eff6ff;
+  padding: 13px;
+  border: 1px solid #dce8f7;
+  border-radius: 8px;
+  background: #f3f8ff;
 }
 
 .position-permission-guide strong {
-  color: #1d4ed8;
-  font-size: 13px;
+  color: #3d6da4;
+  font-size: 12px;
 }
 
 .position-permission-guide p {
-  margin: 6px 0 0;
-  color: #475569;
-  font-size: 12px;
-  line-height: 1.6;
+  margin: 5px 0 0;
+  color: #73869d;
+  font-size: 11px;
+  line-height: 1.7;
 }
 
 .position-modal-footer {
   display: flex;
   justify-content: flex-end;
-  gap: 9px;
-  padding: 16px 24px 22px;
-  border-top: 1px solid #e5e7eb;
+  gap: 8px;
+  padding: 15px 22px 20px;
+  border-top: 1px solid #e2ebf5;
 }
 
 .position-modal-footer button {
-  min-width: 90px;
-  height: 42px;
-  padding: 0 18px;
-  border-radius: 9px;
-  font-weight: 700;
+  min-width: 78px;
+  min-height: 38px;
+  padding: 8px 16px;
+  border: 1px solid #cbdcf0;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
 }
 
-@media (max-width: 800px) {
-  .work-detail-links,
-  .planned-feature-grid {
-    grid-template-columns: 1fr;
+.position-modal-footer .cancel-btn {
+  background: #fff;
+  color: #526d8a;
+}
+
+.position-modal-footer .save-btn {
+  border-color: #1763c1;
+  background: #176bd2;
+  color: #fff;
+}
+
+.position-modal button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.wd-page :is(button, a):focus-visible,
+.position-modal button:focus-visible {
+  outline: 2px solid #7ba9e0;
+  outline-offset: 3px;
+}
+
+/* 반응형 */
+
+@media (max-width: 1200px) {
+  .wd-management-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .position-filter-group {
-    grid-template-columns: 1fr;
+  .wd-summary {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .wd-summary-intro {
+    grid-column: 1 / -1;
+    margin-bottom: 16px;
+    padding-bottom: 13px;
+    border-bottom: 1px solid #d5e3f5;
+  }
+
+  .wd-summary article {
+    padding: 0 14px;
+  }
+
+  .wd-summary article:first-of-type {
+    border-left: 0;
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 680px) {
+  .wd-page {
+    gap: 14px;
+    padding: 16px 12px 28px;
+  }
+
+  .wd-heading h1 {
+    font-size: 21px;
+  }
+
+  .wd-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 0;
+  }
+
+  .wd-summary-intro {
+    margin-bottom: 0;
+  }
+
+  .wd-summary article:nth-of-type(3) {
+    border-left: 0;
+  }
+
+  .wd-related-grid,
+  .wd-planned-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wd-panel-head,
+  .wd-related,
+  .wd-planned {
+    padding: 15px;
+  }
+
+  .wd-filters {
+    padding: 0 15px 14px;
+  }
+
   .position-modal {
-    align-items: flex-end;
-    padding: 0;
+    padding: 12px;
   }
 
   .position-modal-content {
-    width: 100%;
-    max-height: 92vh;
-    border-radius: 18px 18px 0 0;
+    max-height: calc(100dvh - 24px);
   }
 }
 
-.department-panel {
-  margin-top: 20px;
-}
-
-.department-panel-actions {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-
-.department-panel-actions > span {
-  display: inline-flex;
-  align-items: center;
-  min-height: 30px;
-  padding: 0 10px;
-  border-radius: 999px;
-  background: #f3f4f6;
-  color: #737373;
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.department-name-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.department-name-cell strong {
-  color: #171717;
-  font-size: 14px;
-}
-
-.department-name-cell small {
-  color: #737373;
-  font-size: 11px;
-}
-
-.department-employee-count {
-  display: inline-flex;
-  align-items: center;
-  min-height: 28px;
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: #eff6ff;
-  color: #2563eb;
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.department-action-group {
-  display: flex;
-  gap: 6px;
-  white-space: nowrap;
-}
-
-.department-delete-button {
-  color: #dc2626;
-}
-
-/* 근무 상세 패널 제목 통일 */
-
-#departmentListCount,
-#filteredPositionCount {
-  flex: 0 0 auto;
-}
-
-.panel > .panel-header > div:first-child {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 5px;
-}
-
-.panel > .panel-header h3 {
-  margin: 0;
-  color: #171717;
-  font-size: 20px;
-  font-weight: 900;
-  line-height: 1.25;
-  letter-spacing: -0.03em;
-}
-
-.panel > .panel-header h3 {
-  margin: 0;
-  color: #262626;
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 1.4;
-  letter-spacing: -0.01em;
-}
-
-.work-planned-panel
-.panel-header h3 {
-  font-size: 16px;
-  font-weight: 500;
+@media (max-width: 380px) {
+  .wd-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

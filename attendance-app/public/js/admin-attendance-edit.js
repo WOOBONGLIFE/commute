@@ -709,12 +709,6 @@ function renderTable() {
         <tr>
           <td>
             <div class="employee">
-              <span class="avatar">
-                ${escapeHtml(
-                  employeeName.slice(0, 1)
-                )}
-              </span>
-
               <div>
                 <strong>
                   ${escapeHtml(
@@ -942,69 +936,68 @@ function renderHistories() {
 
   if (!editHistories.length) {
     editHistoryList.innerHTML = `
-      <div class="edit-history-item">
-        <p>등록된 수정 이력이 없습니다.</p>
-      </div>
+      <p class="record-history-empty">
+        등록된 수정 이력이 없습니다.
+      </p>
     `;
-
     return;
   }
 
-  editHistoryList.innerHTML =
-    editHistories
-      .slice(0, 10)
-      .map((history) => `
-        <div class="edit-history-item">
+  editHistoryList.innerHTML = editHistories
+    .slice(0, 10)
+    .map((history) => `
+      <article class="record-history-card">
+        <div class="record-history-header">
           <strong>
             ${escapeHtml(
-              history.employee_name ||
-              "직원 정보 없음"
+              history.employee_name || "직원 정보 없음"
             )}
           </strong>
 
-          <p>
+          <span class="record-history-date">
             ${escapeHtml(
-              getChangedText(history)
-            )}
-          </p>
-
-          <span>
-            ${escapeHtml(
-              history.edit_reason ||
-              history.edit_type
+              formatDateTime(history.created_at)
             )}
           </span>
+        </div>
+
+        <p class="record-history-change">
+          ${escapeHtml(getChangedText(history))}
+        </p>
+
+        <dl class="record-history-details">
+          <div>
+            <dt>수정 사유</dt>
+            <dd>
+              ${escapeHtml(
+                history.edit_reason ||
+                history.edit_type ||
+                "미입력"
+              )}
+            </dd>
+          </div>
 
           ${
             history.memo
               ? `
-                <p>
-                  ${escapeHtml(
-                    history.memo
-                  )}
-                </p>
+                <div>
+                  <dt>메모</dt>
+                  <dd>${escapeHtml(history.memo)}</dd>
+                </div>
               `
               : ""
           }
+        </dl>
 
-          <p>
-            수정자:
-            ${escapeHtml(
-              history.editor_name ||
-              "관리자"
-            )}
-          </p>
-
-          <small>
-            ${escapeHtml(
-              formatDateTime(
-                history.created_at
-              )
-            )}
-          </small>
+        <div class="record-history-footer">
+          <span>수정자</span>
+          <strong>
+            ${escapeHtml(history.editor_name || "관리자")}
+          </strong>
         </div>
-      `)
-      .join("");
+      </article>
+    `)
+    .join("");
 }
 
 function renderWorkplaceFilterOptions() {

@@ -20,6 +20,8 @@ const noticeMoreBtn = document.getElementById("noticeMoreBtn");
 
 let currentEmployee = null;
 let todayAttendance = null;
+let attendanceReady = false;
+
 
 
 // 상단에 오늘 날짜 표시
@@ -78,48 +80,6 @@ function getCurrentPosition() {
   });
 }
 
-function calculateDistanceMeters(
-  lat1,
-  lng1,
-  lat2,
-  lng2
-) {
-  const earthRadius = 6371000;
-
-  const toRadians = (value) =>
-    value * (Math.PI / 180);
-
-  const latitudeDifference =
-    toRadians(lat2 - lat1);
-
-  const longitudeDifference =
-    toRadians(lng2 - lng1);
-
-  const firstLatitude =
-    toRadians(lat1);
-
-  const secondLatitude =
-    toRadians(lat2);
-
-  const value =
-    Math.sin(
-      latitudeDifference / 2
-    ) ** 2 +
-    Math.cos(firstLatitude) *
-      Math.cos(secondLatitude) *
-      Math.sin(
-        longitudeDifference / 2
-      ) ** 2;
-
-  const angle =
-    2 *
-    Math.atan2(
-      Math.sqrt(value),
-      Math.sqrt(1 - value)
-    );
-
-  return earthRadius * angle;
-}
 
 function setLocationStatus(
   text,
@@ -139,194 +99,38 @@ function setLocationStatus(
   }
 }
 
-async function loadLocationStatus() {
-  const token =
-    getEmployeeSessionToken();
-
-  if (!token) return;
-
-  setLocationStatus(
-    "현재 위치를 확인하고 있습니다.",
-    "확인 중",
-    "neutral"
-  );
-
-  const workplaceResult =
-    await supabase.rpc(
-      "get_my_workplaces",
-      {
-        p_session_token: token,
-      }
-    );
-
-  if (workplaceResult.error) {
-    console.error(
-      "배정 근무지 조회 실패:",
-      workplaceResult.error
-    );
-
-    setLocationStatus(
-      "근무지 정보를 불러오지 못했습니다.",
-      "확인 실패",
-      "danger"
-    );
-
-    return;
-  }
-
-  const workplaces =
-    workplaceResult.data || [];
-
-  if (workplaces.length === 0) {
-    setLocationStatus(
-      "현재 배정된 근무지가 없습니다.",
-      "미배정",
-      "warning"
-    );
-
-    return;
-  }
-
-  try {
-    const position =
-      await getCurrentPosition();
-
-    const workplaceDistances =
-      workplaces
-        .map((workplace) => {
-          const latitude =
-            Number(workplace.latitude);
-
-          const longitude =
-            Number(workplace.longitude);
-
-          const radius =
-            Math.max(
-              Number(
-                workplace.radius_m
-              ) || 100,
-              1
-            );
-
-          if (
-            !Number.isFinite(latitude) ||
-            !Number.isFinite(longitude)
-          ) {
-            return null;
-          }
-
-          const distance =
-            calculateDistanceMeters(
-              position.latitude,
-              position.longitude,
-              latitude,
-              longitude
-            );
-
-          return {
-            ...workplace,
-            distance,
-            radius,
-          };
-        })
-        .filter(Boolean)
-        .sort(
-          (a, b) =>
-            a.distance - b.distance
-        );
-
-    const nearestWorkplace =
-      workplaceDistances[0];
-
-    if (!nearestWorkplace) {
-      setLocationStatus(
-        "근무지 위치가 등록되지 않았습니다.",
-        "확인 필요",
-        "warning"
-      );
-
-      return;
-    }
-
-    if (
-      nearestWorkplace.distance <=
-      nearestWorkplace.radius
-    ) {
-      setLocationStatus(
-        `${nearestWorkplace.workplace_name} 근무지 안입니다.`,
-        "확인됨",
-        "success"
-      );
-
-      return;
-    }
-
-    const distanceText =
-      nearestWorkplace.distance >= 1000
-        ? `${
-            (
-              nearestWorkplace.distance /
-              1000
-            ).toFixed(1)
-          }km`
-        : `${
-            Math.round(
-              nearestWorkplace.distance
-            )
-          }m`;
-
-    setLocationStatus(
-      `${nearestWorkplace.workplace_name}에서 ${distanceText} 떨어져 있습니다.`,
-      "범위 밖",
-      "danger"
-    );
-  } catch (error) {
-    console.error(
-      "현재 위치 확인 실패:",
-      error
-    );
-
-    if (error?.code === 1) {
-      setLocationStatus(
-        "위치 권한을 허용해 주세요.",
-        "권한 필요",
-        "warning"
-      );
-
-      return;
-    }
-
-    if (error?.code === 2) {
-      setLocationStatus(
-        "현재 위치를 확인할 수 없습니다.",
-        "확인 실패",
-        "danger"
-      );
-
-      return;
-    }
-
-    if (error?.code === 3) {
-      setLocationStatus(
-        "위치 확인 시간이 초과되었습니다.",
-        "다시 확인",
-        "warning"
-      );
-
-      return;
-    }
-
-    setLocationStatus(
-      "현재 위치를 확인하지 못했습니다.",
-      "확인 실패",
-      "danger"
-    );
-  }
-}
 
 // 화면 UI 상태 업데이트 (출근 전 / 근무 중 / 근무 완료)
-function updateAttendanceUI() {
+const CHECK_OUT_DELAY_MS = 30_000;
+
+let attendanceBusy = false;
+let checkOutTimer = null;
+
+function getCheckOutWaitSeconds() {
   if (
+    !todayAttendance?.check_in_time ||
+    todayAttendance.check_out_time
+  ) {
+    return 0;
+  }
+
+  const checkInAt = Date.parse(todayAttendance.check_in_time);
+
+  if (!Number.isFinite(checkInAt)) {
+    return 0;
+  }
+
+  const remainingMs = checkInAt + CHECK_OUT_DELAY_MS - Date.now();
+
+  return Math.max(0, Math.ceil(remainingMs / 1000));
+}
+
+function updateAttendanceUI() {
+  window.clearTimeout(checkOutTimer);
+  checkOutTimer = null;
+
+  if (
+    !attendanceBtn ||
     !workStatus ||
     !buttonText ||
     !checkInTime ||
@@ -335,256 +139,321 @@ function updateAttendanceUI() {
     return;
   }
 
+  const checkedIn = Boolean(todayAttendance?.check_in_time);
+  const checkedOut = Boolean(todayAttendance?.check_out_time);
+
+  checkInTime.textContent = checkedIn
+    ? formatTime(todayAttendance.check_in_time)
+    : "--:--";
+
+  checkOutTime.textContent = checkedOut
+    ? formatTime(todayAttendance.check_out_time)
+    : "--:--";
+
+  workStatus.textContent = checkedOut
+    ? "근무 완료"
+    : checkedIn
+      ? "근무 중"
+      : "출근 전";
+
+  if (!attendanceReady) {
+    attendanceBtn.disabled = true;
+    buttonText.textContent = "근무 기록 확인 중";
+    return;
+  }
+
+  if (attendanceBusy) {
+    attendanceBtn.disabled = true;
+    buttonText.textContent = "처리 중...";
+    return;
+  }
+
+  if (checkedOut) {
+    attendanceBtn.disabled = true;
+    buttonText.textContent = "퇴근 완료";
+    return;
+  }
+
   if (!todayAttendance) {
-    workStatus.textContent =
-      "출근 전";
-
-    buttonText.textContent =
-      "출근하기";
-
-    checkInTime.textContent =
-      "--:--";
-
-    checkOutTime.textContent =
-      "--:--";
-
-    if (attendanceBtn) {
-      attendanceBtn.disabled = false;
-    }
-
+    attendanceBtn.disabled = false;
+    buttonText.textContent = "출근하기";
     return;
   }
 
-  checkInTime.textContent =
-    formatTime(
-      todayAttendance.check_in_time
-    );
-
-  checkOutTime.textContent =
-    formatTime(
-      todayAttendance.check_out_time
-    );
-
-  if (
-    todayAttendance.check_in_time &&
-    !todayAttendance.check_out_time
-  ) {
-    workStatus.textContent =
-      "근무 중";
-
-    buttonText.textContent =
-      "퇴근하기";
-
-    if (attendanceBtn) {
-      attendanceBtn.disabled = false;
-    }
-
+  if (!checkedIn) {
+    attendanceBtn.disabled = true;
+    buttonText.textContent = "출근 기록 없음";
     return;
   }
 
-  if (
-    todayAttendance.check_in_time &&
-    todayAttendance.check_out_time
-  ) {
-    workStatus.textContent =
-      "근무 완료";
+  const seconds = getCheckOutWaitSeconds();
 
-    buttonText.textContent =
-      "퇴근 완료";
+  if (seconds > 0) {
+    attendanceBtn.disabled = true;
+    buttonText.textContent = `${seconds}초 후 퇴근 가능`;
 
-    if (attendanceBtn) {
-      attendanceBtn.disabled = true;
-    }
+    // 매번 저장된 출근 시각으로 다시 계산합니다.
+    checkOutTimer = window.setTimeout(updateAttendanceUI, 250);
+    return;
   }
+
+  attendanceBtn.disabled = false;
+  buttonText.textContent = "퇴근하기";
 }
 
 // 에러 메시지 한글화
 function getErrorMessage(error) {
-  const message = error?.message || "";
+  if (error?.code === 1) {
+    return "위치 권한을 허용한 후 다시 시도해 주세요.";
+  }
+
+  if (error?.code === 2) {
+    return "현재 위치를 확인할 수 없습니다. 위치 설정을 확인해 주세요.";
+  }
+
+  if (error?.code === 3) {
+    return "위치 확인 시간이 초과되었습니다. 다시 시도해 주세요.";
+  }
+
+  const message = String(error?.message || "");
 
   if (message.includes("INVALID_SESSION")) {
-    return "로그인 정보가 만료되었습니다. 다시 로그인해주세요.";
+    return "로그인 정보를 확인할 수 없습니다. 로그인 상태를 확인해 주세요.";
   }
+
   if (message.includes("ALREADY_CHECKED_IN")) {
     return "이미 오늘 출근 처리되었습니다.";
   }
-  if (message.includes("OUT_OF_WORKPLACE_RANGE")) {
-    return "현재 위치가 배정된 근무지 범위 밖입니다.";
+
+  if (message.includes("OUT_OF_WORKPLACE_RANGE_OR_SCHEDULE")) {
+    return "배정 근무지 범위 또는 근무 일정을 확인해 주세요.";
   }
+
+  if (
+    message.includes("OUT_OF_WORKPLACE_RANGE") ||
+    message.includes("OUT_OF_ASSIGNED_WORKPLACE_RANGE")
+  ) {
+    return "지정된 근무지 범위를 벗어났습니다.";
+  }
+
   if (message.includes("NO_WORKING_ATTENDANCE")) {
     return "퇴근 처리할 출근 기록이 없습니다.";
   }
 
-  return "처리 중 오류가 발생했습니다.";
+  if (message.includes("INVALID_LOCATION")) {
+    return "위치 정보를 확인하지 못했습니다. 다시 시도해 주세요.";
+  }
+
+  return "처리하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.";
 }
 
 // 오늘 출퇴근 기록 조회
 async function loadTodayAttendance() {
-  const token = getEmployeeSessionToken();
-  if (!token) {
-    location.href = "../employee/login.html";
-    return;
-  }
-
-  const { data, error } = await supabase.rpc("get_my_today_attendance", {
-    p_session_token: token,
-  });
-
-  if (error) {
-    console.error("오늘 출근 기록 조회 오류:", error);
-    alert("오늘 근무 정보를 불러오지 못했습니다.");
-    return;
-  }
-
-  todayAttendance = data?.[0] || null;
+  attendanceReady = false;
   updateAttendanceUI();
+
+  const token = getEmployeeSessionToken();
+
+  if (!token) {
+    location.replace("../employee/login.html");
+    return;
+  }
+
+  try {
+    const { data, error } = await supabase.rpc(
+      "get_my_today_attendance",
+      {
+        p_session_token: token,
+      }
+    );
+
+    if (error) {
+      throw new Error("ATTENDANCE_LOAD_FAILED");
+    }
+
+    todayAttendance = data?.[0] || null;
+    attendanceReady = true;
+  } catch {
+    // 오류 객체 전체나 요청 데이터를 출력하지 않습니다.
+    console.warn("오늘 근무 기록 조회 실패");
+
+    alert(
+      "오늘 근무 정보를 불러오지 못했습니다. 인터넷 연결 확인 후 화면을 새로 열어 주세요."
+    );
+  } finally {
+    updateAttendanceUI();
+  }
 }
 
 // 출근 처리 함수
-async function checkIn() {
-  const token = getEmployeeSessionToken();
-  if (!token) {
-    location.href = "../employee/login.html";
-    return;
-  }
+async function requestAttendancePosition() {
+  setLocationStatus(
+    "이번 출퇴근 처리를 위해 위치를 확인하고 있습니다.",
+    "확인 중",
+    "neutral"
+  );
 
-  const position = await getCurrentPosition();
+  try {
+    return await getCurrentPosition();
+  } catch (error) {
+    const message = getErrorMessage(error);
 
-  const { data, error } = await supabase.rpc("employee_check_in", {
-    p_session_token: token,
-    p_lat: position.latitude,
-    p_lng: position.longitude,
-  });
-
-  if (error) {
-    console.error(
-      "출근 오류:",
-      error
+    setLocationStatus(
+      message,
+      "확인 실패",
+      "warning"
     );
 
-    const errorMessage =
-      error?.message || "";
-
-    if (
-      errorMessage.includes(
-        "OUT_OF_WORKPLACE_RANGE"
-      )
-    ) {
-      const {
-        error: logError,
-      } = await supabase.rpc(
-        "employee_log_location_error",
-        {
-          p_session_token:
-            token,
-
-          p_lat:
-            position.latitude,
-
-          p_lng:
-            position.longitude,
-        }
-      );
-
-      if (logError) {
-        console.error(
-          "위치 오류 기록 실패:",
-          logError
-        );
-      }
-    }
-
-    throw new Error(
-      getErrorMessage(error)
-    );
+    // 브라우저 오류 객체 전체를 전달하지 않습니다.
+    throw new Error(message);
   }
-
-  todayAttendance = data?.[0] || null;
-  updateAttendanceUI();
-
-  const workplaceName = todayAttendance?.workplace_name || "근무지";
-
-  await loadLocationStatus();
-
-  alert(`${workplaceName} 출근 완료`);
 }
 
-// 퇴근 처리 함수
-async function checkOut() {
+async function checkIn() {
   const token = getEmployeeSessionToken();
+
   if (!token) {
-    location.href = "../employee/login.html";
+    location.replace("../employee/login.html");
     return;
   }
 
-  const position = await getCurrentPosition();
+  const position = await requestAttendancePosition();
 
-  const { data, error } = await supabase.rpc("employee_check_out", {
-    p_session_token: token,
-    p_lat: position.latitude,
-    p_lng: position.longitude,
-  });
+  const { data, error } = await supabase.rpc(
+    "employee_check_in",
+    {
+      p_session_token: token,
+      p_lat: position.latitude,
+      p_lng: position.longitude,
+    }
+  );
 
   if (error) {
-    console.error("퇴근 오류:", error);
-    throw new Error(getErrorMessage(error));
+    const message = getErrorMessage(error);
+
+    setLocationStatus(
+      message,
+      "처리 불가",
+      "warning"
+    );
+
+    throw new Error(message);
   }
 
   todayAttendance = data?.[0] || null;
+
+  if (!todayAttendance?.check_in_time) {
+    await loadTodayAttendance();
+  }
+
+  setLocationStatus(
+    "출근 처리 시 근무지 범위 확인을 완료했습니다.",
+    "확인 완료",
+    "success"
+  );
+
   updateAttendanceUI();
+  alert("출근이 완료되었습니다.");
+}
 
-  const workplaceName = todayAttendance?.workplace_name || "근무지";
+async function checkOut() {
+  const token = getEmployeeSessionToken();
 
-  await loadLocationStatus();
+  if (!token) {
+    location.replace("../employee/login.html");
+    return;
+  }
 
-  alert(`${workplaceName} 퇴근 완료`);
+  const position = await requestAttendancePosition();
+
+  const { data, error } = await supabase.rpc(
+    "employee_check_out",
+    {
+      p_session_token: token,
+      p_lat: position.latitude,
+      p_lng: position.longitude,
+    }
+  );
+
+  if (error) {
+    const message = getErrorMessage(error);
+
+    setLocationStatus(
+      message,
+      "처리 불가",
+      "warning"
+    );
+
+    throw new Error(message);
+  }
+
+  todayAttendance = data?.[0] || null;
+
+  if (!todayAttendance?.check_out_time) {
+    await loadTodayAttendance();
+  }
+
+  setLocationStatus(
+    "퇴근 처리 시 근무지 범위 확인을 완료했습니다.",
+    "확인 완료",
+    "success"
+  );
+
+  updateAttendanceUI();
+  alert("퇴근이 완료되었습니다.");
 }
 
 // 🔥 핵심: 출퇴근 버튼 클릭 이벤트 (확인창 팝업 기능 추가!)
 attendanceBtn?.addEventListener("click", async () => {
+  if (
+    !attendanceReady ||
+    attendanceBusy ||
+    attendanceBtn.disabled
+  ) {
+    return;
+  }
+
+  const isCheckIn = !todayAttendance;
+
+  if (!isCheckIn) {
+    const canCheckOut =
+      todayAttendance.check_in_time &&
+      !todayAttendance.check_out_time &&
+      getCheckOutWaitSeconds() === 0;
+
+    if (!canCheckOut) {
+      updateAttendanceUI();
+      return;
+    }
+  }
+
+  const question = isCheckIn
+    ? "출근하시겠습니까?"
+    : "퇴근하시겠습니까?";
+
+  if (!window.confirm(question)) {
+    return;
+  }
+
+  attendanceBusy = true;
+  updateAttendanceUI();
+
   try {
-    // 1. 출근 전 상태일 때 -> 출근 확인창 띄우기
-    if (!todayAttendance) {
-      if (!confirm("출근하시겠습니까?")) {
-        return; // '아니오/취소'를 누르면 여기서 바로 멈춤!
-      }
-    }
-    // 2. 근무 중(출근 완료, 퇴근 전) 상태일 때 -> 퇴근 확인창 띄우기
-    else if (todayAttendance.check_in_time && !todayAttendance.check_out_time) {
-      if (!confirm("퇴근하시겠습니까?")) {
-        return; // '아니오/취소'를 누르면 여기서 바로 멈춤!
-      }
-    }
-    // 3. 이미 퇴근까지 모두 완료된 상태면 아무 작업도 하지 않음
-    else {
-      return;
-    }
-
-    // --- 확인(예)을 눌렀을 때만 아래 GPS 위치 확인 및 서버 통신 실행 ---
-    attendanceBtn.disabled = true;
-
-    if (buttonText) {
-      buttonText.textContent = "위치 확인 중...";
-    }
-
-    if (!todayAttendance) {
+    if (isCheckIn) {
       await checkIn();
-      return;
-    }
-
-    if (todayAttendance.check_in_time && !todayAttendance.check_out_time) {
+    } else {
       await checkOut();
-      return;
     }
   } catch (error) {
-    alert(error.message);
-    console.error("출퇴근 처리 에러:", error);
-  } finally {
-    updateAttendanceUI();
+    console.warn("출퇴근 처리 실패");
 
-    if (!todayAttendance?.check_out_time && attendanceBtn) {
-      attendanceBtn.disabled = false;
-    }
+    alert(
+      error?.message ||
+      "출퇴근 처리 중 오류가 발생했습니다."
+    );
+  } finally {
+    attendanceBusy = false;
+    updateAttendanceUI();
   }
 });
 
@@ -782,34 +651,50 @@ async function loadHomeNoticeFeed() {
 
 // 🔥 핵심: 메인 홈 화면 전용 올바른 초기화 함수
 async function init() {
-  currentEmployee =
-    await getCurrentEmployee();
+  setLocationStatus(
+    "출퇴근 버튼을 누르면 위치를 확인합니다.",
+    "확인 전",
+    "neutral"
+  );
 
-  if (!currentEmployee) {
-    return;
-  }
+  updateAttendanceUI();
 
-  if (userName) {
-    userName.textContent =
-      currentEmployee.name ||
-      "직원";
-  }
+  try {
+    currentEmployee = await getCurrentEmployee();
 
-  setTodayDate();
+    if (!currentEmployee) {
+      return;
+    }
 
-  await loadTodayAttendance();
-  await loadLocationStatus();
+    if (userName) {
+      userName.textContent =
+        currentEmployee.name || "직원";
+    }
 
-  noticeMoreBtn
-    ?.addEventListener(
-      "click",
-      () => {
-        location.href =
-          "notices.html";
-      }
+    setTodayDate();
+
+    noticeMoreBtn?.addEventListener("click", () => {
+      location.href = "notices.html";
+    });
+
+    try {
+      const { startEmployeeNoticePopups } =
+        await import("./employee-notice-popups.js?v=1");
+
+      await startEmployeeNoticePopups(currentEmployee);
+    } catch {
+      console.warn("중요 공지 초기화 실패");
+    }
+
+    await loadTodayAttendance();
+    await loadHomeNoticeFeed();
+  } catch {
+    console.warn("직원 홈 초기화 실패");
+
+    alert(
+      "화면을 불러오지 못했습니다. 인터넷 연결 확인 후 다시 열어 주세요."
     );
-
-  await loadHomeNoticeFeed();
+  }
 }
 
 init();

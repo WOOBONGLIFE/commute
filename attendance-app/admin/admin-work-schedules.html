@@ -2,35 +2,15 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1, viewport-fit=cover"
-  />
+  <title>출퇴근 시간 관리 | 우봉라이프</title>
 
-  <title>
-    출퇴근 시간 관리 | 근태관리 Admin
-  </title>
+  <link rel="stylesheet" href="../public/css/common.css" />
+  <link rel="stylesheet" href="../public/css/pc.css" />
+  <link rel="stylesheet" href="../public/css/admin.css" />
+  <link rel="stylesheet" href="../public/css/admin-work-schedules.css?v=46" />
 
-  <link
-    rel="stylesheet"
-    href="../public/css/common.css"
-  />
-
-  <link
-    rel="stylesheet"
-    href="../public/css/pc.css"
-  />
-
-  <link
-    rel="stylesheet"
-    href="../public/css/admin.css"
-  />
-
-  <link
-    rel="stylesheet"
-    href="../public/css/admin-work-schedules.css?v=45"
-  />
 </head>
 
 <body data-admin-page="work-schedules">
@@ -38,126 +18,178 @@
     <div id="adminSidebar"></div>
 
     <main class="main">
-      <header class="top-header">
-        <div>
-          <h2>출퇴근 시간 관리</h2>
+      <header class="top-header shared-topbar">
+        <strong class="shared-topbar-title">
+          출퇴근 시간 관리
+        </strong>
 
-          <p>
-            현장별 근무 시간대를 등록하고 관리합니다.
-          </p>
-        </div>
-
-        <div class="header-actions">
-          <button
-            class="download-button"
-            type="button"
-            id="addWorkShiftBtn"
-          >
-            + 근무 시간대 등록
-          </button>
-        </div>
+        <div class="shared-page-actions"></div>
+        <div class="header-actions"></div>
       </header>
 
-      <section class="content">
-        <section class="stats-grid">
-          <article class="stat-card">
-            <p>전체 시간대</p>
+      <div class="ws-page">
+        <section class="ws-heading">
+          <h1>출퇴근 시간 관리</h1>
+          <p>현장별 근무 시간대와 직원 배정 현황을 관리하세요.</p>
+        </section>
 
-            <strong id="totalShiftCount">
-              0
-            </strong>
+        <section class="ws-stats" aria-label="근무 시간대 요약">
+          <article class="ws-stat">
+            <span class="ws-stat-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 2" />
+              </svg>
+            </span>
 
-            <span>개</span>
+            <div class="ws-stat-copy">
+              <p>전체 시간대</p>
+              <div>
+                <strong id="totalShiftCount">0</strong>
+                <span>개</span>
+              </div>
+            </div>
           </article>
 
-          <article class="stat-card dark">
-            <p>사용 중</p>
+          <article class="ws-stat">
+            <span class="ws-stat-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <rect x="4" y="5" width="16" height="16" rx="3" />
+                <path d="M8 3v4m8-4v4M4 10h16m-12 5 3 3 5-5" />
+              </svg>
+            </span>
 
-            <strong id="activeShiftCount">
-              0
-            </strong>
-
-            <span>개</span>
+            <div class="ws-stat-copy">
+              <p>사용 중</p>
+              <div>
+                <strong id="activeShiftCount">0</strong>
+                <span>개</span>
+              </div>
+            </div>
           </article>
 
-          <article class="stat-card">
-            <p>등록 현장</p>
+          <article class="ws-stat">
+            <span class="ws-stat-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" />
+                <circle cx="12" cy="10" r="2.5" />
+              </svg>
+            </span>
 
-            <strong id="shiftWorkplaceCount">
-              0
-            </strong>
-
-            <span>곳</span>
+            <div class="ws-stat-copy">
+              <p>등록 현장</p>
+              <div>
+                <strong id="shiftWorkplaceCount">0</strong>
+                <span>곳</span>
+              </div>
+            </div>
           </article>
 
-          <article class="stat-card warning">
-            <p>직원 배정</p>
+          <article class="ws-stat">
+            <span class="ws-stat-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <circle cx="9" cy="7" r="3" />
+                <path d="M3 21v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 5v2" />
+              </svg>
+            </span>
 
-            <strong id="shiftAssignmentCount">
-              0
-            </strong>
-
-            <span>건</span>
+            <div class="ws-stat-copy">
+              <p>직원 배정</p>
+              <div>
+                <strong id="shiftAssignmentCount">0</strong>
+                <span>건</span>
+              </div>
+            </div>
           </article>
         </section>
 
-        <section class="shift-filter-panel">
-          <div class="shift-filter-group">
-            <input
-              type="search"
-              id="shiftSearchInput"
-              placeholder="시간대명 검색"
-            />
+        <section class="ws-panel" aria-labelledby="wsListTitle">
+          <div class="ws-panel-head">
+            <div class="ws-panel-title">
+              <div class="ws-title-line">
+                <h2 id="wsListTitle">근무 시간대 목록</h2>
+                <span id="filteredShiftCount">0개 시간대</span>
+              </div>
 
-            <select id="shiftWorkplaceFilter">
-              <option value="all">
-                전체 지역
-              </option>
-            </select>
-
-            <select id="shiftStatusFilter">
-              <option value="all">
-                전체 상태
-              </option>
-
-              <option value="active">
-                사용 중
-              </option>
-
-              <option value="inactive">
-                사용 중지
-              </option>
-            </select>
-          </div>
-        </section>
-
-        <section class="panel">
-          <div class="panel-header">
-            <div>
-              <h3>근무 시간대 목록</h3>
-
-              <p>
-                직원 등록 및 지역 배정 시 선택할 수 있습니다.
-              </p>
+              <p>등록된 시간대는 직원 등록 및 근무지 배정 시 선택할 수 있습니다.</p>
             </div>
 
-            <span id="filteredShiftCount">
-              0개 시간대
-            </span>
+            <button
+              type="button"
+              id="addWorkShiftBtn"
+              class="ws-primary-button"
+            >
+              <span aria-hidden="true">+</span>
+              근무 시간대 등록
+            </button>
           </div>
 
-          <div class="attendance-table-wrap">
-            <table class="attendance-table">
+          <div class="ws-filters">
+            <label class="ws-field ws-search-field">
+              <span>직접 검색</span>
+
+              <div class="ws-search-control">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="10.5" cy="10.5" r="6.5" />
+                  <path d="m16 16 5 5" />
+                </svg>
+
+                <input
+                  type="search"
+                  id="shiftSearchInput"
+                  placeholder="시간대명 또는 현장명 검색"
+                  autocomplete="off"
+                />
+              </div>
+            </label>
+
+            <label class="ws-field">
+              <span>근무 지역</span>
+
+              <select id="shiftWorkplaceFilter">
+                <option value="all">전체 지역</option>
+              </select>
+            </label>
+
+            <label class="ws-field">
+              <span>사용 상태</span>
+
+              <select id="shiftStatusFilter">
+                <option value="all">전체 상태</option>
+                <option value="active">사용 중</option>
+                <option value="inactive">사용 중지</option>
+              </select>
+            </label>
+          </div>
+
+          <div
+            class="ws-table-scroll"
+            role="region"
+            aria-label="근무 시간대 목록"
+            tabindex="0"
+          >
+            <table class="ws-table">
+              <colgroup>
+                <col style="width: 18%" />
+                <col style="width: 18%" />
+                <col style="width: 9%" />
+                <col style="width: 9%" />
+                <col style="width: 9%" />
+                <col style="width: 9%" />
+                <col style="width: 10%" />
+                <col style="width: 18%" />
+              </colgroup>
+
               <thead>
                 <tr>
-                  <th>지역</th>
-                  <th>시간대명</th>
-                  <th>출근 시간</th>
-                  <th>퇴근 시간</th>
-                  <th>휴게 시간</th>
-                  <th>배정 직원</th>
-                  <th>상태</th>
-                  <th>관리</th>
+                  <th scope="col">지역</th>
+                  <th scope="col">시간대명</th>
+                  <th scope="col">출근 시간</th>
+                  <th scope="col">퇴근 시간</th>
+                  <th scope="col">휴게 시간</th>
+                  <th scope="col">배정 직원</th>
+                  <th scope="col">상태</th>
+                  <th scope="col">관리</th>
                 </tr>
               </thead>
 
@@ -170,25 +202,33 @@
               </tbody>
             </table>
           </div>
+
+          <div class="ws-panel-note">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 11v6m0-10v.5" />
+            </svg>
+            <p>
+              사용 중지 시 기존 직원 배정은 유지됩니다.
+              직원이 배정된 시간대는 배정을 변경한 후 삭제할 수 있습니다.
+            </p>
+          </div>
         </section>
-      </section>
+      </div>
     </main>
   </div>
 
-  <div
-    class="shift-modal"
-    id="workShiftModal"
-  >
-    <div class="shift-modal-content">
+  <div class="shift-modal" id="workShiftModal">
+    <div
+      class="shift-modal-content"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="workShiftModalTitle"
+    >
       <div class="shift-modal-header">
         <div>
-          <h3 id="workShiftModalTitle">
-            근무 시간대 등록
-          </h3>
-
-          <p>
-            하나의 지역에 여러 시간대를 등록할 수 있습니다.
-          </p>
+          <h3 id="workShiftModalTitle">근무 시간대 등록</h3>
+          <p>하나의 지역에 여러 시간대를 등록할 수 있습니다.</p>
         </div>
 
         <button
@@ -204,20 +244,15 @@
         <div class="shift-modal-body">
           <div class="shift-form-grid">
             <label class="full">
-              근무 지역
+              <span>근무 지역</span>
 
-              <select
-                id="workShiftWorkplaceInput"
-                required
-              >
-                <option value="">
-                  지역을 선택해 주세요
-                </option>
+              <select id="workShiftWorkplaceInput" required>
+                <option value="">지역을 선택해 주세요</option>
               </select>
             </label>
 
             <label class="full">
-              시간대명
+              <span>시간대명</span>
 
               <input
                 type="text"
@@ -227,33 +262,21 @@
                 required
               />
 
-              <small>
-                직원 등록 화면에는 이 이름으로 표시됩니다.
-              </small>
+              <small>직원 등록 화면에는 이 이름으로 표시됩니다.</small>
             </label>
 
             <label>
-              출근 시간
-
-              <input
-                type="time"
-                id="workShiftStartInput"
-                required
-              />
+              <span>출근 시간</span>
+              <input type="time" id="workShiftStartInput" required />
             </label>
 
             <label>
-              퇴근 시간
-
-              <input
-                type="time"
-                id="workShiftEndInput"
-                required
-              />
+              <span>퇴근 시간</span>
+              <input type="time" id="workShiftEndInput" required />
             </label>
 
             <label>
-              휴게 시간
+              <span>휴게 시간</span>
 
               <div class="shift-number-row">
                 <input
@@ -263,13 +286,12 @@
                   max="720"
                   value="0"
                 />
-
                 <span>분</span>
               </div>
             </label>
 
             <label>
-              정렬 순서
+              <span>정렬 순서</span>
 
               <input
                 type="number"
@@ -288,7 +310,6 @@
 
               <span>
                 <strong>사용 중</strong>
-
                 <small>
                   해제하면 직원 등록 화면에서 선택할 수 없습니다.
                 </small>
@@ -296,13 +317,13 @@
             </label>
 
             <label class="full">
-              관리자 메모
+              <span>관리자 메모</span>
 
               <textarea
                 id="workShiftMemoInput"
                 rows="3"
                 maxlength="300"
-                placeholder="선택 사항"
+                placeholder="시간대에 관한 참고 사항을 입력하세요."
               ></textarea>
             </label>
           </div>
@@ -329,18 +350,9 @@
     </div>
   </div>
 
-  <script
-    src="../public/js/common.js"
-  ></script>
+  <script src="../public/js/common.js"></script>
+  <script type="module" src="../public/js/pc.js?v=45"></script>
+  <script type="module" src="../public/js/admin-work-schedules.js?v=45" ></script>
 
-  <script
-    type="module"
-    src="../public/js/pc.js?v=45"
-  ></script>
-
-  <script
-    type="module"
-    src="../public/js/admin-work-schedules.js?v=45"
-  ></script>
 </body>
 </html>

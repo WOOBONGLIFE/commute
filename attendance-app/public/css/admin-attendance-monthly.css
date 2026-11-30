@@ -1,0 +1,352 @@
+/* 월간 출근부 화면 전용.
+   공통 상단바: pc.css
+   탭·카드·표 기본 디자인: admin-attendance.css */
+
+.monthly-page .monthly-stats {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.monthly-page .monthly-purple {
+  --stat-color: #7963b3;
+}
+
+.monthly-page .monthly-print-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 1px solid #c8d7e8;
+  border-radius: 7px;
+  background: white;
+  color: #31577e;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.monthly-page .monthly-print-link:hover {
+  background: #f0f6fc;
+}
+
+.monthly-page .monthly-filters {
+  display: grid;
+  grid-template-columns:
+    minmax(150px, 190px)
+    minmax(180px, 260px)
+    minmax(200px, 1fr);
+  align-items: end;
+  gap: 14px;
+  padding: 16px 18px;
+}
+
+.monthly-page .monthly-filters label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: var(--at-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.monthly-page input,
+.monthly-page select {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 7px 10px;
+  border: 1px solid #cbd8e6;
+  border-radius: 7px;
+  background: #fff;
+  color: var(--at-ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.monthly-page input::placeholder {
+  color: #7a8798;
+}
+
+.monthly-page .monthly-view-switch {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--at-line);
+}
+
+.monthly-page .monthly-view-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--at-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.monthly-page .monthly-view-tab:hover {
+  background: #f2f6fb;
+}
+
+.monthly-page .monthly-view-tab.active {
+  border-color: #c7ddf4;
+  background: #eaf3fd;
+  color: #1b5eaa;
+}
+
+.monthly-page .monthly-view-tab span {
+  min-width: 22px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #edf1f6;
+  font-size: 12px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.monthly-page .monthly-view-tab.active span {
+  background: #fff;
+}
+
+.monthly-page .monthly-description {
+  margin: 5px 0 0;
+  color: var(--at-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.monthly-page .monthly-result-count {
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: #eef4fa;
+  color: #31577e;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.monthly-page .monthly-record-table {
+  min-width: 1000px;
+}
+
+.monthly-page .monthly-record-table td {
+  padding-block: 13px;
+}
+
+.monthly-page .monthly-employee-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 110px;
+}
+
+.monthly-page .monthly-employee-avatar {
+  display: grid;
+  flex: 0 0 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 50%;
+  background: #eaf2fc;
+  color: #356899;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.monthly-page .monthly-workplace-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 130px;
+  max-width: 270px;
+}
+
+.monthly-page .monthly-workplace-chip {
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: #f0f4f8;
+  color: #4a6078;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.monthly-page .status-late-text {
+  color: #a5640d;
+}
+
+.monthly-page .monthly-leave-count {
+  color: #665296;
+  font-weight: 650;
+}
+
+.monthly-page .monthly-table-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.monthly-page .monthly-table-actions :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 29px;
+  padding: 4px 8px;
+  border: 1px solid #cbd8e6;
+  border-radius: 6px;
+  background: white;
+  color: #31577e;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.monthly-page .monthly-table-actions :is(a, button):hover {
+  background: #f0f6fc;
+  border-color: #9db8d7;
+}
+
+.monthly-page .empty-table-cell {
+  padding: 30px 16px;
+  color: var(--at-muted);
+  text-align: center;
+}
+
+.monthly-page #monthlyPrintPanel {
+  scroll-margin-top: 100px;
+}
+
+.monthly-page .monthly-print-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: 18px;
+}
+
+.monthly-page .monthly-print-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #dce6f1;
+  border-radius: 10px;
+  background: #fafcff;
+}
+
+.monthly-page .monthly-print-card-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.monthly-page .monthly-print-mark {
+  display: grid;
+  flex: 0 0 32px;
+  height: 32px;
+  place-items: center;
+  border: 1px solid #d4e3f3;
+  border-radius: 8px;
+  background: #edf5fd;
+  color: #3a6b9c;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.monthly-page .monthly-print-card h3 {
+  margin: 0;
+  color: var(--at-ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.monthly-page .monthly-print-card p {
+  margin: 4px 0 0;
+  color: var(--at-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.monthly-page .monthly-print-card label {
+  margin: 8px 0 5px;
+  color: var(--at-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.monthly-page .monthly-print-card select {
+  margin-bottom: 16px;
+}
+
+.monthly-page .monthly-print-card > button {
+  align-self: flex-end;
+  margin-top: auto;
+  padding: 8px 13px;
+  border: 1px solid #b9cee5;
+  border-radius: 7px;
+  background: #fff;
+  color: #275a90;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.monthly-page .monthly-print-card > button:hover {
+  border-color: #7d9fc5;
+  background: #eaf3fd;
+}
+
+.monthly-page button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 1100px) {
+  .monthly-page .monthly-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .monthly-page .monthly-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .monthly-page .monthly-search {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 680px) {
+  .monthly-page .monthly-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .monthly-page .monthly-print-grid {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+  }
+
+  .monthly-page .monthly-filters {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .monthly-page .monthly-view-switch {
+    padding: 10px 12px;
+  }
+}
+
+@media (max-width: 420px) {
+  .monthly-page .monthly-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

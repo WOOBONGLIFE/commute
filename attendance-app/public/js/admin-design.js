@@ -26,34 +26,6 @@ export function applyAdminDesign() {
     link.href = new URL("../css/admin-design.css?v=1", import.meta.url).href;
     document.head.append(link);
   }
-  const names = {
-    "admin.html": "home", "admin-attendance.html": "calendar",
-    "admin-requests.html": "file", "admin-checklists.html": "check",
-    "admin-employees.html": "users", "admin-work-schedules.html": "pin",
-    "admin-notices.html": "notice", "admin-settings.html": "settings",
-  };
-  document.querySelectorAll(".admin-menu-item").forEach(link => {
-    const slot = link.querySelector("span");
-    if (slot) slot.innerHTML = adminIcon(names[link.getAttribute("href")]);
-    if (link.classList.contains("active")) link.setAttribute("aria-current", "page");
-  });
-  const logo = document.querySelector(".admin-logo-box");
-  if (logo) logo.innerHTML = '<svg viewBox="0 0 32 28" aria-hidden="true"><path d="m3 5 7 18 6-14 6 14 7-18M11 5l5 12 5-12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const title = document.querySelector(".admin-sidebar-logo h1");
-  if (title) title.textContent = "우봉라이프";
-  const nav = document.querySelector(".admin-sidebar-menu");
-  if (nav && !nav.querySelector(".admin-nav-label")) {
-    const label = document.createElement("div");
-    label.className = "admin-nav-label";
-    label.textContent = "운영 관리";
-    nav.prepend(label);
-    const people = nav.querySelector('[href="admin-employees.html"]');
-    const second = label.cloneNode(true);
-    second.textContent = "조직 관리";
-    people?.before(second);
-  }
-  const logout = document.getElementById("adminLogoutBtn");
-  if (logout) logout.innerHTML = adminIcon("logout");
   const refresh = document.getElementById("dashboardRefreshBtn");
   if (refresh && !refresh.querySelector("svg")) refresh.insertAdjacentHTML("afterbegin", adminIcon("refresh"));
   const stats = ["users", "pin", "alert", "file", "users"];

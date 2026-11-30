@@ -23,202 +23,212 @@
     <div id="adminSidebar"></div>
 
     <main class="main">
-      <header class="top-header">
-        <div>
-          <h2>직원 관리</h2>
-          <p>직원 정보, 직급, 근무 지역과 근무 시간대를 관리합니다.</p>
-        </div>
-
-        <div class="header-actions">
-          <button   
-            id="headerUnassignedFilterBtn"
-            class="download-button"
-            type="button"
-            aria-pressed="false"
-          >
-            <span>미배정 직원</span>
-            <strong id="headerUnassignedCount">0명</strong>
-          </button>
-          <button id="employeeAddBtn" class="header-employee-button" type="button">
-          + 직원 등록
-          </button>
-        </div>
+      <header class="top-header shared-topbar">
+        <strong class="shared-topbar-title">직원 관리</strong>
+        <div class="shared-page-actions"></div>
+        <div class="header-actions"></div>
       </header>
 
-      <section class="content">
-        <section class="stats-grid">
-          <article class="stat-card">
-            <p>전체 직원</p>
+      <div class="em-page">
+        <section class="em-heading">
+          <div class="em-heading-copy">
+            <h1>직원 관리</h1>
+            <p>직원 정보와 앱 사용 승인, 근무 배정을 한곳에서 관리하세요.</p>
+          </div>
+        </section>
 
-            <strong id="totalEmployeeCount">
-              0
-            </strong>
-
-            <span>명</span>
+        <section class="em-summary" aria-label="직원 현황">
+          <article class="em-stat">
+            <span class="em-art em-art-total" aria-hidden="true"></span>
+            <div>
+              <h2>전체 직원</h2>
+              <p><strong id="totalEmployeeCount">0</strong><span>명</span></p>
+            </div>
           </article>
 
-          <article class="stat-card dark">
-            <p>활성 직원</p>
-
-            <strong id="activeEmployeeCount">
-              0
-            </strong>
-
-            <span>명</span>
+          <article class="em-stat">
+            <span class="em-art em-art-active" aria-hidden="true"></span>
+            <div>
+              <h2>활성 직원</h2>
+              <p><strong id="activeEmployeeCount">0</strong><span>명</span></p>
+            </div>
           </article>
 
-          <article class="stat-card warning">
-            <p>근무 미배정</p>
-
-            <strong id="unassignedEmployeeCount">
-              0
-            </strong>
-
-            <span>명</span>
+          <article class="em-stat">
+            <span class="em-art em-art-place" aria-hidden="true"></span>
+            <div>
+              <h2>근무지 미배정</h2>
+              <p><strong id="unassignedEmployeeCount">0</strong><span>명</span></p>
+            </div>
           </article>
 
-          <article class="stat-card">
-            <p>비활성 직원</p>
-
-            <strong id="inactiveEmployeeCount">
-              0
-            </strong>
-
-            <span>명</span>
+          <article class="em-stat">
+            <span class="em-art em-art-approval" aria-hidden="true"></span>
+            <div>
+              <h2>앱 승인 대기</h2>
+              <p><strong id="emPendingSummary">—</strong><span>명</span></p>
+            </div>
           </article>
         </section>
 
-        <section class="employee-app-approval-card">
-          <div class="section-title-row">
-            <div>
+        <section class="em-panel em-approval-panel">
+          <div class="em-panel-heading">
+            <div class="em-title-group">
               <h2>앱 승인 대기</h2>
-
-              <p>
-                직원이 앱에서 처음 로그인하면 이곳에 표시됩니다.
-              </p>
+              <span id="appApprovalPendingCount" class="em-count">—</span>
+              <p>등록된 직원의 앱 사용 요청을 확인하세요.</p>
             </div>
-
-            <span id="appApprovalPendingCount">
-              0명
-            </span>
           </div>
 
-          <div
-            id="appApprovalPendingList"
-            class="app-approval-pending-list"
-          >
+          <div id="appApprovalPendingList" class="em-approval-list">
             <p class="app-approval-empty">
               승인 대기 직원을 불러오는 중입니다.
             </p>
           </div>
         </section>
 
-        <section class="employee-filter-panel">
-          <div class="employee-filter-group">
-            <input
-              id="employeeSearchInput"
-              type="search"
-              placeholder="직원명 또는 연락처 검색"
-            />
+        <section class="em-panel">
+          <div class="em-panel-heading">
+            <div class="em-title-group">
+              <h2>직원 목록</h2>
+              <span id="employeeListCount" class="em-count">0명</span>
+            </div>
 
-            <select id="employeeStatusFilter">
-              <option value="all">
-                전체 상태
-              </option>
+            <button
+              id="headerUnassignedFilterBtn"
+              class="em-outline"
+              type="button"
+              aria-pressed="false"
+            >
+              근무 미배정
+              <strong id="headerUnassignedCount">0명</strong>
+            </button>
 
-              <option value="active">
-                활성
-              </option>
+            <button id="employeeAddBtn" class="em-primary" type="button">
+              + 직원 등록
+            </button>
+          </div>
 
-              <option value="pending">
-                대기
-              </option>
+          <div class="em-status-tabs" role="group" aria-label="직원 상태 선택">
+            <button type="button" data-em-status="all" aria-pressed="true">
+              전체 <span id="emAllTabCount">0</span>
+            </button>
+            <button type="button" data-em-status="active" aria-pressed="false">
+              활성 <span id="emActiveTabCount">0</span>
+            </button>
+            <button type="button" data-em-status="inactive" aria-pressed="false">
+              비활성 <span id="inactiveEmployeeCount">0</span>
+            </button>
+          </div>
 
-              <option value="inactive">
-                비활성
-              </option>
-
-              <option value="resigned">
-                퇴사
-              </option>
-            </select>
-
-            <select id="employeePositionFilter">
-              <option value="all">
-                전체 직급
-              </option>
-
-              <option value="unassigned">
-                직급 미지정
-              </option>
-            </select>
-
-            <select id="employeeDepartmentFilter">
-              <option value="all">
-                전체 소속
-              </option>
-
-              <option value="unassigned">
-                소속 미지정
-              </option>
-            </select>
-
-            <select id="employeeRegionFilter">
-              <option value="all">
-                전체 지역
-              </option>
-            </select>
-
-            <select id="employeeShiftFilter">
-              <option value="all">
-                전체 근무 시간대
-              </option>
-
-              <option value="unassigned">
-                시간대 미배정
-              </option>
-            </select>
-
-            <label class="check-filter">
+          <div class="em-filters">
+            <label class="em-field em-search">
+              <span>직원 검색</span>
               <input
-                id="unassignedOnlyCheck"
-                type="checkbox"
+                id="employeeSearchInput"
+                type="search"
+                placeholder="이름 또는 연락처 검색"
+                autocomplete="off"
               />
-
-              근무 미배정만 보기
             </label>
-          </div>
-        </section>
 
-        <section class="employee-list-card">
-          <div class="section-title-row">
-            <h2>직원 목록</h2>
-            <span id="employeeListCount">0명</span>
+            <label class="em-field">
+              <span>소속</span>
+              <select id="employeeDepartmentFilter">
+                <option value="all">전체 소속</option>
+                <option value="unassigned">소속 미지정</option>
+              </select>
+            </label>
+
+            <label class="em-field">
+              <span>직급</span>
+              <select id="employeePositionFilter">
+                <option value="all">전체 직급</option>
+                <option value="unassigned">직급 미지정</option>
+              </select>
+            </label>
+
+            <label class="em-field">
+              <span>배정 지역</span>
+              <select id="employeeRegionFilter">
+                <option value="all">전체 지역</option>
+              </select>
+            </label>
+
+            <label class="em-field">
+              <span>근무 시간대</span>
+              <select id="employeeShiftFilter">
+                <option value="all">전체 근무 시간대</option>
+                <option value="unassigned">시간대 미배정</option>
+              </select>
+            </label>
+
+            <label class="em-field">
+              <span>상태</span>
+              <select id="employeeStatusFilter">
+                <option value="all">전체 상태</option>
+                <option value="active">활성</option>
+                <option value="pending">대기</option>
+                <option value="inactive">비활성</option>
+                <option value="resigned">퇴사</option>
+              </select>
+            </label>
+
+            <button id="emResetFilters" class="em-outline" type="button">
+              초기화
+            </button>
           </div>
 
-          <div class="table-scroll">
-            <table class="employee-table">
+          <div class="em-filter-bottom">
+            <label class="em-check-filter">
+              <input id="unassignedOnlyCheck" type="checkbox" />
+              근무지 또는 시간대 미배정만 보기
+            </label>
+            <span>배정 지역을 누르면 근무지를 수정할 수 있습니다.</span>
+          </div>
+
+          <div
+            class="em-table-scroll"
+            role="region"
+            aria-label="직원 목록"
+            tabindex="0"
+          >
+            <table class="em-table">
+              <colgroup>
+                <col style="width:110px" />
+                <col style="width:145px" />
+                <col style="width:130px" />
+                <col style="width:130px" />
+                <col style="width:180px" />
+                <col style="width:210px" />
+                <col style="width:85px" />
+                <col style="width:160px" />
+              </colgroup>
+
               <thead>
                 <tr>
-                  <th>직원명</th>
-                  <th>연락처</th>
-                  <th>직급</th>
-                  <th>소속</th>
-                  <th>근무 시간대</th>
-                  <th>배정 지역</th>
-                  <th>상태</th>
-                  <th>관리</th>
+                  <th scope="col">이름</th>
+                  <th scope="col">연락처</th>
+                  <th scope="col">직급 · 권한</th>
+                  <th scope="col">소속</th>
+                  <th scope="col">근무 시간대</th>
+                  <th scope="col">배정 지역</th>
+                  <th scope="col">상태</th>
+                  <th scope="col">관리</th>
                 </tr>
               </thead>
+
               <tbody id="employeeTableBody">
                 <tr>
-                  <td colspan="8" class="empty-table">직원 정보를 불러오는 중입니다.</td>
+                  <td colspan="8" class="empty-table">
+                    직원 정보를 불러오는 중입니다.
+                  </td>
                 </tr>
               </tbody>
             </table>
           </div>
         </section>
-      </section>
+      </div>
     </main>
   </div>
 

@@ -5,167 +5,118 @@ import {
   getEmployeeSessionToken,
 } from "./employeeAuth.js";
 
-const form =
-  document.getElementById(
-    "leaveRequestForm"
-  );
+const form = document.getElementById("leaveRequestForm");
+const startInput = document.getElementById("leaveStartDate");
+const endInput = document.getElementById("leaveEndDate");
+const reasonInput = document.getElementById("leaveReason");
 
-const startInput =
-  document.getElementById(
-    "leaveStartDate"
-  );
-
-const endInput =
-  document.getElementById(
-    "leaveEndDate"
-  );
-
-const reasonInput =
-  document.getElementById(
-    "leaveReason"
-  );
+let submitting = false;
 
 function getTodayKey() {
   const today = new Date();
 
-  const year =
-    today.getFullYear();
+  return [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, "0"),
+    String(today.getDate()).padStart(2, "0"),
+  ].join("-");
+}
 
-  const month =
-    String(
-      today.getMonth() + 1
-    ).padStart(2, "0");
+function formatLeaveDate(dateKey) {
+  const [, month, day] = dateKey.split("-");
+  return `${month}월 ${day}일`;
+}
 
-  const day =
-    String(
-      today.getDate()
-    ).padStart(2, "0");
+function getLeavePeriod(startDate, endDate) {
+  if (startDate === endDate) {
+    return formatLeaveDate(startDate);
+  }
 
-  return `${year}-${month}-${day}`;
+  return `${formatLeaveDate(startDate)} ~ ${formatLeaveDate(endDate)}`;
 }
 
 async function init() {
-  const employee =
-    await getCurrentEmployee();
+  const employee = await getCurrentEmployee();
 
-  if (!employee) return;
+  if (!employee) {
+    return;
+  }
 
-  const todayKey =
-    getTodayKey();
+  const todayKey = getTodayKey();
+  const button = form.querySelector('button[type="submit"]');
 
-  startInput.min =
-    todayKey;
+  startInput.min = todayKey;
+  endInput.min = todayKey;
+  startInput.value = todayKey;
+  endInput.value = todayKey;
 
-  endInput.min =
-    todayKey;
+  startInput.addEventListener("change", () => {
+    endInput.min = startInput.value || todayKey;
 
-  startInput.value =
-    todayKey;
-
-  endInput.value =
-    todayKey;
-
-  startInput.addEventListener(
-    "change",
-    () => {
-      endInput.min =
-        startInput.value;
-
-      if (
-        endInput.value <
-        startInput.value
-      ) {
-        endInput.value =
-          startInput.value;
-      }
+    if (startInput.value && endInput.value < startInput.value) {
+      endInput.value = startInput.value;
     }
-  );
+  });
 
-  form.addEventListener(
-    "submit",
-    async (event) => {
-      event.preventDefault();
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
 
-      if (
-        !startInput.value ||
-        !endInput.value
-      ) {
-        alert(
-          "연차 날짜를 선택해 주세요."
-        );
+    if (submitting) {
+      return;
+    }
 
-        return;
-      }
+    const startDate = startInput.value;
+    const endDate = endInput.value;
+    const reason = reasonInput.value.trim();
 
-      if (
-        startInput.value >
-        endInput.value
-      ) {
-        alert(
-          "종료일은 시작일보다 빠를 수 없습니다."
-        );
+    if (!startDate || !endDate) {
+      alert("연차 날짜를 선택해 주세요.");
+      return;
+    }
 
-        return;
-      }
+    if (endDate < startDate) {
+      alert("종료일은 시작일보다 빠를 수 없습니다.");
+      return;
+    }
 
-      const button =
-        form.querySelector(
-          'button[type="submit"]'
-        );
+    const period = getLeavePeriod(startDate, endDate);
 
-      button.disabled =
-        true;
+    if (!window.confirm(`${period} 연차 신청하시겠습니까?`)) {
+      return;
+    }
 
-      button.textContent =
-        "연차 신청 중...";
+    submitting = true;
+    button.disabled = true;
+    button.textContent = "연차 신청 중...";
 
-      const {
-        error,
-      } = await supabase.rpc(
+    try {
+      const { error } = await supabase.rpc(
         "create_leave_request_by_session",
         {
-          p_session_token:
-            getEmployeeSessionToken(),
-
-          p_start_date:
-            startInput.value,
-
-          p_end_date:
-            endInput.value,
-
-          p_content:
-            reasonInput.value.trim(),
+          p_session_token: getEmployeeSessionToken(),
+          p_start_date: startDate,
+          p_end_date: endDate,
+          p_content: reason,
         }
       );
 
-      button.disabled =
-        false;
-
-      button.textContent =
-        "연차 신청하기";
-
       if (error) {
-        console.error(
-          "연차 신청 오류:",
-          error
-        );
-
-        alert(
-          "연차 신청을 등록하지 못했습니다."
-        );
-
-        return;
+        throw error;
       }
+    } catch (error) {
+      console.error("연차 신청 오류:", error);
 
-      alert(
-        "연차 신청이 등록되었습니다.\n관리자 승인 후 출근부에 표시됩니다."
-      );
+      submitting = false;
+      button.disabled = false;
+      button.textContent = "연차 신청하기";
 
-      location.replace(
-        "request.html"
-      );
+      alert("연차 신청을 등록하지 못했습니다. 신청 내역을 확인해 주세요.");
+      return;
     }
-  );
+
+    alert(`${period} 연차 신청이 완료되었습니다.`);
+    location.replace("request.html");
+  });
 }
 
 init();

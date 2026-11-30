@@ -1,6 +1,4 @@
-import {
-  applyAdminDesign,
-} from "./admin-design.js";
+import { applyAdminDesign, adminIcon } from "./admin-design.js";
 import supabase from "./supabase.js";
 
 import {
@@ -8,11 +6,7 @@ import {
   logoutAdmin,
 } from "./adminAuth.js";
 
-const currentAdmin = await requireAdmin();
-
-if (!currentAdmin) {
-  throw new Error("ADMIN_AUTH_REQUIRED");
-}
+/* 관리자 공통 사이드바 */
 
 function escapeAdminHtml(value) {
   return String(value ?? "")
@@ -23,243 +17,136 @@ function escapeAdminHtml(value) {
     .replaceAll("'", "&#039;");
 }
 
-function getAdminRoleText(role) {
-  if (role === "owner") {
-    return "최고 관리자";
-  }
+const sidebarHost = document.getElementById("adminSidebar");
 
-  return "관리자";
+const currentFile =
+  location.pathname.split("/").pop() || "admin.html";
+
+const selectedFile =
+  currentFile === "admin-employee-detail.html"
+    ? "admin-employees.html"
+    : currentFile;
+
+// 메뉴 이름·순서·연결 주소는 이곳에서만 관리합니다.
+const sidebarGroups = [
+  {
+    title: "운영관리",
+    items: [
+      ["대시보드", "home", "admin.html"],
+      ["출퇴근 관리", "calendar", [
+        ["오늘 출퇴근 현황", "admin-attendance.html"],
+        ["지각·미출근 관리", "admin-attendance-issue.html"],
+        ["월간 출근부", "admin-attendance-monthly.html"],
+        ["출퇴근 기록 수정", "admin-attendance-edit.html"],
+      ]],
+      ["요청사항 관리", "file", "admin-requests.html"],
+      ["청소 점검표", "check", "admin-checklists.html"],
+    ],
+  },
+  {
+    title: "조직관리",
+    items: [
+      ["직원 관리", "users", "admin-employees.html"],
+      ["근무 관리", "pin", [
+        ["출퇴근 시간 관리", "admin-work-schedules.html"],
+        ["지역 관리", "admin-departments.html"],
+        ["근무 상세", "admin-work-details.html"],
+      ]],
+      ["공지사항", "notice", "admin-notices.html"],
+      ["설정", "settings", "admin-settings.html"],
+    ],
+  },
+];
+
+function currentAttr(href) {
+  return href === selectedFile ? ' aria-current="page"' : "";
 }
 
-const adminDisplayName =
-  currentAdmin.name || "관리자";
+function renderSidebarItem([label, icon, target]) {
+  if (typeof target === "string") {
+    return `
+      <a class="wb-menu-item" href="${target}"${currentAttr(target)}>
+        ${adminIcon(icon)}
+        <span>${label}</span>
+      </a>
+    `;
+  }
 
-const adminInitial =
-  adminDisplayName.trim().slice(0, 1) || "관";
+  const open = target.some(([, href]) => href === selectedFile);
 
-/* 관리자용 공통 좌측 사이드바 */
+  return `
+    <details class="wb-menu-branch"${open ? " open" : ""}>
+      <summary class="wb-menu-item">
+        ${adminIcon(icon)}
+        <span>${label}</span>
+      </summary>
 
-const adminSidebar = document.getElementById("adminSidebar");
-const currentAdminPage = document.body.dataset.adminPage;
-
-const attendancePages = [
-  "attendance",
-  "attendance-issue",
-  "attendance-monthly",
-  "attendance-edit",
-];
-
-const isAttendanceOpen = attendancePages.includes(currentAdminPage);
-
-const workManagementPages = [
-  "work-schedules",
-  "departments",
-  "work-details",
-];
-
-const isWorkManagementOpen =
-  workManagementPages.includes(
-    currentAdminPage
-  );
-
-if (adminSidebar) {
-  adminSidebar.innerHTML = `
-    <aside class="admin-sidebar">
-      <div class="admin-sidebar-logo">
-        <div class="admin-logo-box">A</div>
-
-        <div>
-          <h1>근태관리 Admin</h1>
-          <p>${escapeAdminHtml(
-            getAdminRoleText(currentAdmin.role)
-          )}</p>
-        </div>
+      <div class="wb-submenu">
+        ${target.map(([text, href]) => `
+          <a href="${href}"${currentAttr(href)}>${text}</a>
+        `).join("")}
       </div>
+    </details>
+  `;
+}
 
-      <nav class="admin-sidebar-menu">
-        <a href="admin.html" class="admin-menu-item ${currentAdminPage === "admin" ? "active" : ""}">
-          <span></span>
-          <p>대시보드</p>
-        </a>
+// 메뉴 틀은 인증과 데이터 조회를 기다리지 않고 표시합니다.
+if (sidebarHost) {
+  sidebarHost.innerHTML = `
+    <aside class="wb-sidebar">
+      <a class="wb-brand" href="admin.html" aria-label="우봉라이프 대시보드">
+        <b aria-hidden="true">W</b>
+        <span>우봉라이프</span>
+      </a>
 
-        <div class="admin-menu-group ${isAttendanceOpen ? "open" : ""}">
-          <a href="admin-attendance.html" class="admin-menu-item admin-menu-parent ${isAttendanceOpen ? "active" : ""}">
-            <span></span>
-            <p>출퇴근 관리</p>
-            <b>⌄</b>
-          </a>
-
-          <div class="admin-sub-menu">
-            <a href="admin-attendance.html" class="admin-sub-menu-item ${currentAdminPage === "attendance" ? "active" : ""}">
-              오늘 출퇴근 현황
-            </a>
-
-            <a href="admin-attendance-issue.html" class="admin-sub-menu-item ${currentAdminPage === "attendance-issue" ? "active" : ""}">
-              지각·미출근 관리
-            </a>
-
-            <a href="admin-attendance-monthly.html" class="admin-sub-menu-item ${currentAdminPage === "attendance-monthly" ? "active" : ""}">
-              월간 출근부
-            </a>
-
-            <a href="admin-attendance-edit.html" class="admin-sub-menu-item ${currentAdminPage === "attendance-edit" ? "active" : ""}">
-              출퇴근 기록 수정
-            </a>
+      <nav class="wb-menu" aria-label="관리자 메뉴">
+        ${sidebarGroups.map(({ title, items }) => `
+          <div class="wb-menu-group">
+            <p class="wb-menu-title">${title}</p>
+            ${items.map(renderSidebarItem).join("")}
           </div>
-        </div>
-
-        <a
-          href="admin-requests.html"
-          class="admin-menu-item ${
-            currentAdminPage === "requests"
-              ? "active"
-              : ""
-          }"
-        >
-          <span></span>
-          <p>요청사항 관리</p>
-        </a>
-
-        <a href="admin-checklists.html" class="admin-menu-item ${ currentAdminPage === "checklists" ? "active" : "" }" > <span></span>
-          <p>청소 점검표</p>
-        </a>
-
-        <a href="admin-employees.html" class="admin-menu-item ${currentAdminPage === "employees" ? "active" : ""}">
-          <span></span>
-          <p>직원 관리</p>
-        </a>
-
-        <div
-          class="admin-menu-group ${
-            isWorkManagementOpen
-              ? "open"
-              : ""
-          }"
-        >
-          <a
-            href="admin-work-schedules.html"
-            class="admin-menu-item admin-menu-parent ${
-              isWorkManagementOpen
-                ? "active"
-                : ""
-            }"
-          >
-            <span></span>
-
-            <p>근무 관리</p>
-
-            <b>⌄</b>
-          </a>
-
-          <div class="admin-sub-menu">
-            <a
-              href="admin-work-schedules.html"
-              class="admin-sub-menu-item ${
-                currentAdminPage ===
-                "work-schedules"
-                  ? "active"
-                  : ""
-              }"
-            >
-              출퇴근 시간 관리
-            </a>
-
-            <a
-              href="admin-departments.html"
-              class="admin-sub-menu-item ${
-                currentAdminPage ===
-                "departments"
-                  ? "active"
-                  : ""
-              }"
-            >
-              지역 관리
-            </a>
-
-            <a
-              href="admin-work-details.html"
-              class="admin-sub-menu-item ${
-                currentAdminPage ===
-                "work-details"
-                  ? "active"
-                  : ""
-              }"
-            >
-              근무 상세
-            </a>
-          </div>
-        </div>
-
-        <a href="admin-notices.html" class="admin-menu-item ${currentAdminPage === "notices" ? "active" : ""}">
-          <span></span>
-          <p>공지사항</p>
-        </a>
-
-        <a href="admin-settings.html" class="admin-menu-item ${currentAdminPage === "settings" ? "active" : ""}">
-          <span>⚙️</span>
-          <p>설정</p>
-        </a>
+        `).join("")}
       </nav>
 
-      <div class="admin-sidebar-user">
-        <div class="admin-user-avatar">
-          ${escapeAdminHtml(adminInitial)}
-        </div>
-
-        <div class="admin-user-info">
-          <strong> ${escapeAdminHtml(adminDisplayName)} </strong>
-          <p> ${escapeAdminHtml(currentAdmin.email)} </p>
-        </div>
-
-        <button
-          id="adminLogoutBtn"
-          class="admin-logout-btn"
-          type="button"
-          aria-label="관리자 로그아웃"
-        >
-          ↗
-        </button>
+      <div class="wb-account" id="wbAccount" hidden>
+        <strong id="wbAccountName"></strong>
+        <small id="wbAccountEmail"></small>
+        <button type="button" id="wbLogout">로그아웃</button>
       </div>
     </aside>
   `;
 }
 
-const adminLogoutBtn =
-  document.getElementById("adminLogoutBtn");
-  
-applyAdminDesign();
+if (!document.querySelector(".shell")) {
+  applyAdminDesign();
+}
 
-adminLogoutBtn?.addEventListener(
-  "click",
-  async () => {
-    const confirmed = confirm(
-      "관리자 계정에서 로그아웃하시겠습니까?"
-    );
+export const currentAdmin = await requireAdmin();
 
-    if (!confirmed) return;
+if (!currentAdmin) {
+  throw new Error("ADMIN_AUTH_REQUIRED");
+}
 
-    adminLogoutBtn.disabled = true;
+const wbAccount = document.getElementById("wbAccount");
 
+
+// 사이드바 하단 계정을 표시합니다.
+const logoutFromSidebar = document.getElementById("wbLogout");
+const logoutFromHeader = document.getElementById("logoutBtn");
+const headerName = document.getElementById("adminName");
+
+if (headerName) {
+  headerName.textContent = currentAdmin.name || "관리자";
+}
+
+async function handleLogout() {
+  if (window.confirm("관리자 계정에서 로그아웃하시겠습니까?")) {
     await logoutAdmin();
   }
-);
+}
 
-/* 사이드바 하위 메뉴 열기 / 닫기 */
-
-document
-  .querySelectorAll(".admin-menu-group")
-  .forEach((menuGroup) => {
-    const menuParent =
-      menuGroup.querySelector(".admin-menu-parent");
-
-    if (!menuParent) return;
-
-    menuParent.addEventListener("click", (event) => {
-      event.preventDefault();
-
-      menuGroup.classList.toggle("open");
-    });
-  });
+logoutFromSidebar?.addEventListener("click", handleLogout);
+logoutFromHeader?.addEventListener("click", handleLogout);
 
 /* 관리자 상단 실시간 알림 */
 
@@ -974,6 +861,82 @@ function renderAdminNotificationList(
       .join("");
 }
 
+function mountSharedTopbar() {
+  const actions = document.querySelector(
+    ".shared-topbar > .header-actions"
+  );
+
+  if (!actions || actions.querySelector(".shared-account")) return;
+
+  const date = document.createElement("time");
+  date.className = "shared-topbar-date";
+
+  const formatter = new Intl.DateTimeFormat("ko-KR", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+
+  function refreshTopbarDate() {
+    const parts = formatter.formatToParts(new Date());
+    const get = (type) => parts.find((part) => part.type === type).value;
+    const iso = `${get("year")}-${get("month")}-${get("day")}`;
+
+    if (date.dateTime === iso) return;
+    date.dateTime = iso;
+    date.textContent = iso.replaceAll("-", ".");
+  }
+
+  refreshTopbarDate();
+  window.setInterval(refreshTopbarDate, 60_000);
+
+  const account = document.createElement("details");
+  account.className = "shared-account";
+  account.innerHTML = `
+    <summary aria-label="계정 메뉴">
+      <svg width="18" height="18" viewBox="0 0 24 24"
+           fill="none" stroke="currentColor" stroke-width="1.6"
+           stroke-linecap="round" aria-hidden="true">
+        <circle cx="12" cy="8" r="3.5"></circle>
+        <path d="M4 21v-2a8 8 0 0 1 16 0v2"></path>
+      </svg>
+      <span class="shared-account-name"></span>
+      <span class="shared-account-arrow" aria-hidden="true">▾</span>
+    </summary>
+    <div class="shared-account-menu">
+      <button type="button">로그아웃</button>
+    </div>
+  `;
+
+  const accountName = currentAdmin.name || "관리자";
+  account.querySelector(".shared-account-name").textContent = accountName;
+  account.querySelector("summary").setAttribute(
+    "aria-label", `${accountName} 계정 메뉴`
+  );
+
+  account.querySelector("button").addEventListener("click", async () => {
+    account.open = false;
+    if (window.confirm("관리자 계정에서 로그아웃하시겠습니까?")) {
+      await logoutAdmin();
+    }
+  });
+
+  document.addEventListener("click", (event) => {
+    if (!account.contains(event.target)) account.open = false;
+  });
+
+  account.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && account.open) {
+      account.open = false;
+      account.querySelector("summary").focus();
+    }
+  });
+
+  actions.append(date, account);
+}
+
+mountSharedTopbar();
 
 async function createAdminNotification() {
   const headerActions =
@@ -1140,3 +1103,423 @@ async function createAdminNotification() {
 
 
 createAdminNotification();
+
+/* 대시보드 전용 기능: admin.html에서만 실행합니다. */
+function initOperationsDashboard() {
+  const $ = (id) => document.getElementById(id);
+
+  const dateFormatter = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Asia/Seoul",
+  });
+
+  const timeFormatter = new Intl.DateTimeFormat("ko-KR", {
+    timeZone: "Asia/Seoul",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+
+  const shortDateFormatter = new Intl.DateTimeFormat("ko-KR", {
+    timeZone: "Asia/Seoul",
+    month: "2-digit",
+    day: "2-digit",
+  });
+
+  const time = (value) =>
+    value ? timeFormatter.format(new Date(value)) : "—";
+
+  const shortDate = (value) =>
+    value ? shortDateFormatter.format(new Date(value)) : "—";
+
+  let employees = [];
+  let selectedTab = "all";
+  let loaded = false;
+
+  function link(text, href) {
+    const el = document.createElement("a");
+    el.textContent = text;
+    el.href = href;
+    return el;
+  }
+
+  function badge(text) {
+    const colors = {
+      미출근: "red",
+      반려: "red",
+      지각: "amber",
+      "퇴근 완료": "green",
+      "승인 완료": "green",
+      연차: "purple",
+      "승인 철회": "purple",
+    };
+
+    const el = document.createElement("span");
+    const dot = document.createElement("i");
+    dot.className = `dot ${colors[text] || ""}`;
+    dot.setAttribute("aria-hidden", "true");
+    el.append(dot, text);
+    return el;
+  }
+
+  function renderTable(id, rows, emptyText = "표시할 내역이 없습니다.") {
+    const body = $(id);
+    const fragment = document.createDocumentFragment();
+
+    if (!rows.length) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.className = "empty";
+      td.colSpan = body.closest("table").tHead.rows[0].cells.length;
+      td.textContent = emptyText;
+      tr.append(td);
+      fragment.append(tr);
+    }
+
+    for (const cells of rows) {
+      const tr = document.createElement("tr");
+      for (const value of cells) {
+        const td = document.createElement("td");
+        td.append(value ?? "—");
+        tr.append(td);
+      }
+      fragment.append(tr);
+    }
+
+    body.replaceChildren(fragment);
+  }
+
+  function renderAttendance() {
+    if (!loaded) return;
+
+    const search = $("employeeSearch").value.trim().toLowerCase();
+    const rows = employees.filter((employee) => {
+      const matchesTab =
+        selectedTab === "all" || selectedTab === employee.kind;
+
+      const matchesSearch =
+        `${employee.name} ${employee.region}`
+          .toLowerCase()
+          .includes(search);
+
+      return matchesTab && matchesSearch;
+    });
+
+    renderTable(
+      "peopleRows",
+      rows.map((employee) => [
+        link(
+          employee.name,
+          `admin-employee-detail.html?id=${encodeURIComponent(employee.id)}`
+        ),
+        employee.region,
+        time(employee.record?.check_in_time),
+        time(employee.record?.check_out_time),
+        badge(employee.label),
+      ]),
+      "조건에 맞는 직원이 없습니다."
+    );
+  }
+
+  async function getData(date) {
+    const results = await Promise.all([
+      supabase
+        .from("users")
+        .select("id,name,status,app_approval_status")
+        .neq("status", "deleted"),
+
+      supabase
+        .from("workplaces")
+        .select("id,name")
+        .eq("is_active", true)
+        .order("name"),
+
+      supabase
+        .from("workplace_users")
+        .select("user_id,workplace_id,start_date,end_date"),
+
+      supabase
+        .from("attendance")
+        .select("user_id,workplace_id,check_in_time,check_out_time,status")
+        .eq("work_date", date),
+
+      supabase
+        .from("employee_daily_notes")
+        .select("user_id")
+        .eq("note_date", date)
+        .eq("day_type", "annual_leave"),
+
+      supabase.rpc("admin_get_employee_requests"),
+
+      supabase
+        .from("notices")
+        .select("title,created_at")
+        .order("created_at", { ascending: false })
+        .limit(3),
+
+      supabase
+        .from("cleaning_checklist_submissions")
+        .select("user_id,workplace_id,created_at")
+        .order("created_at", { ascending: false })
+        .limit(3),
+    ]);
+
+    // 출퇴근·배정 데이터가 실패하면 0명으로 잘못 표시하지 않습니다.
+    for (const result of results.slice(0, 5)) {
+      if (result.error) throw result.error;
+    }
+
+    return results;
+  }
+
+  function render(date, results) {
+    const [
+      userResult, placeResult, assignmentResult, attendanceResult,
+      leaveResult, requestResult, noticeResult, cleanResult,
+    ] = results;
+
+    const users = userResult.data || [];
+    const places = new Map(
+      (placeResult.data || []).map((p) => [String(p.id), p.name])
+    );
+    const names = new Map(users.map((u) => [String(u.id), u.name]));
+    const leave = new Set((leaveResult.data || []).map((r) => String(r.user_id)));
+    const records = attendanceResult.data || [];
+    const assigned = new Map();
+    const byEmployee = new Map();
+
+    for (const row of assignmentResult.data || []) {
+      const userId = String(row.user_id);
+      const placeId = String(row.workplace_id);
+
+      if (!places.has(placeId)) continue;
+      if (row.start_date && row.start_date > date) continue;
+      if (row.end_date && row.end_date < date) continue;
+
+      if (!assigned.has(userId)) assigned.set(userId, new Set());
+      assigned.get(userId).add(placeId);
+    }
+
+    for (const record of records) {
+      if (!record.check_in_time) continue;
+      const id = String(record.user_id);
+      if (!byEmployee.has(id)) byEmployee.set(id, []);
+      byEmployee.get(id).push(record);
+    }
+
+    employees = users
+      .filter((user) => user.status === "active")
+      .map((user) => {
+        const id = String(user.id);
+        const ids = assigned.get(id) || new Set();
+        const history = (byEmployee.get(id) || []).sort(
+          (a, b) => Date.parse(b.check_in_time) - Date.parse(a.check_in_time)
+        );
+        const record = history.find((r) => !r.check_out_time) || history[0];
+
+        let kind = "absent";
+        let label = "미출근";
+
+        if (leave.has(id)) {
+          kind = "leave";
+          label = "연차";
+        } else if (record?.check_out_time) {
+          kind = "done";
+          label = "퇴근 완료";
+        } else if (record?.check_in_time) {
+          kind = "working";
+          label = ["late", "지각"].includes(record.status) ? "지각" : "근무 중";
+        }
+
+        return {
+          id, ids, record, kind, label,
+          name: user.name || "이름 없음",
+          region: [...ids].map((key) => places.get(key)).join(", ") || "미배정",
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name, "ko"));
+
+    const count = (kind) => employees.filter((e) => e.kind === kind).length;
+    const absent = count("absent");
+    const pendingUsers = users.filter((u) => u.app_approval_status === "pending").length;
+    const requests = requestResult.data || [];
+    const pendingRequests = requests.filter((r) => r.status === "pending").length;
+
+    // 기존 대시보드 기준: 기록 확인 = 지각 또는 위치 오류 상태의 근태 기록.
+    const review = records.filter((r) =>
+      ["late", "지각", "location_error", "위치오류", "위치 오류"].includes(r.status)
+    ).length;
+
+    $("statAbsent").textContent = `${absent}명`;
+    $("statApproval").textContent = `${pendingUsers}명`;
+    $("statReview").textContent = `${review}건`;
+    $("statRequests").textContent = requestResult.error ? "—" : `${pendingRequests}건`;
+    $("taskCount").textContent = requestResult.error
+      ? "—"
+      : `${absent + pendingUsers + pendingRequests + review}건`;
+
+    $("todayTotals").textContent =
+      `배정 ${employees.filter((e) => e.ids.size).length}명 · ` +
+      `출근 ${count("working") + count("done")}명 · ` +
+      `미출근 ${absent}명 · 연차 ${count("leave")}명`;
+
+    loaded = true;
+    renderAttendance();
+
+    renderTable(
+      "regionRows",
+      [...places].map(([id, name]) => {
+        const group = employees.filter((e) => e.ids.has(id));
+        return [
+          name,
+          group.length,
+          group.filter((e) => e.record && String(e.record.workplace_id) === id).length,
+          group.filter((e) => e.kind === "absent").length,
+        ];
+      })
+    );
+
+    const types = {
+      annual_leave: "연차",
+      supply_request: "비품",
+      general_request: "일반",
+      phone_change: "연락처",
+      profile_change: "정보 변경",
+    };
+    const states = {
+      pending: "승인 대기",
+      approved: "승인 완료",
+      rejected: "반려",
+      revoked: "승인 철회",
+    };
+
+    renderTable(
+      "requestRows",
+      [...requests]
+        .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+        .slice(0, 5)
+        .map((r) => [
+          r.user_name || "—",
+          types[r.request_type] || "기타",
+          link(r.title || "요청 상세", "admin-requests.html"),
+          badge(states[r.status] || r.status || "미확인"),
+        ]),
+      requestResult.error ? "요청사항을 불러오지 못했습니다." : "최근 요청이 없습니다."
+    );
+
+    renderTable(
+      "cleanRows",
+      (cleanResult.data || []).map((r) => [
+        `${shortDate(r.created_at)} ${time(r.created_at)}`,
+        names.get(String(r.user_id)) || "직원 미확인",
+        places.get(String(r.workplace_id)) || "현장 미확인",
+      ]),
+      cleanResult.error ? "청소점검을 불러오지 못했습니다." : "최근 제출된 점검표가 없습니다."
+    );
+
+    renderTable(
+      "noticeRows",
+      (noticeResult.data || []).map((r) => [
+        shortDate(r.created_at),
+        link(r.title || "공지", "admin-notices.html"),
+      ]),
+      noticeResult.error ? "공지사항을 불러오지 못했습니다." : "등록된 공지가 없습니다."
+    );
+  }
+
+  async function refresh() {
+    const button = $("refreshBtn");
+    const dateElement = $("todayDate");
+    const message = $("dashboardMessage");
+
+    if (button) {
+      button.disabled = true;
+    }
+
+    const date = dateFormatter.format(new Date());
+
+    // 공통 상단바를 사용하는 화면에는 없어도 됩니다.
+    if (dateElement) {
+      dateElement.textContent = date.replaceAll("-", ".");
+    }
+
+    if (message) {
+      message.textContent = "현황을 불러오는 중입니다.";
+    }
+
+    try {
+      const results = await getData(date);
+
+      render(date, results);
+
+      if (message) {
+        message.textContent = results.some((result) => result.error)
+          ? "일부 항목을 불러오지 못했습니다. 새로고침해 주세요."
+          : "";
+      }
+    } catch (error) {
+      console.error("대시보드 조회 실패:", error);
+
+      if (message) {
+        message.textContent = loaded
+          ? "새로고침에 실패했습니다. 직전에 조회한 내용을 표시합니다."
+          : "현황을 불러오지 못했습니다. 새로고침해 주세요.";
+      }
+
+      if (!loaded) {
+        const tableIds = [
+          "peopleRows",
+          "requestRows",
+          "regionRows",
+          "cleanRows",
+          "noticeRows",
+        ];
+
+        for (const id of tableIds) {
+          if ($(id)) {
+            renderTable(id, [], "조회하지 못했습니다.");
+          }
+        }
+      }
+    } finally {
+      if (button) {
+        button.disabled = false;
+      }
+    }
+  }
+
+  $("refreshBtn")?.addEventListener("click", refresh);
+
+  $("employeeSearch")?.addEventListener(
+    "input",
+    renderAttendance
+  );
+
+  $("statusTabs")?.addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-tab]");
+
+    if (!button) {
+      return;
+    }
+
+    selectedTab = button.dataset.tab;
+
+    for (const tab of $("statusTabs").querySelectorAll("button[data-tab]")) {
+      tab.setAttribute(
+        "aria-pressed",
+        String(tab === button)
+      );
+    }
+
+    renderAttendance();
+  });
+
+  // 새로고침 버튼이 없어도 처음 접속하면 조회합니다.
+  refresh();
+}
+
+if (
+  document.getElementById("peopleRows") &&
+  document.getElementById("statusTabs")
+) {
+  initOperationsDashboard();
+}

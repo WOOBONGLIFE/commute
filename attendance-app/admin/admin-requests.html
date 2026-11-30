@@ -4,14 +4,14 @@
   <meta charset="UTF-8" />
   <meta
     name="viewport"
-    content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    content="width=device-width, initial-scale=1, viewport-fit=cover"
   />
-  <title>요청사항 관리 | 관리자</title>
+  <title>요청사항 관리 | 우봉라이프</title>
 
   <link rel="stylesheet" href="../public/css/common.css" />
   <link rel="stylesheet" href="../public/css/pc.css" />
   <link rel="stylesheet" href="../public/css/admin.css" />
-  <link rel="stylesheet" href="../public/css/admin-workflow.css" />
+  <link rel="stylesheet" href="../public/css/admin-requests.css" />
 </head>
 
 <body data-admin-page="requests">
@@ -19,91 +19,136 @@
     <div id="adminSidebar"></div>
 
     <main class="main">
-      <header class="top-header">
-        <div>
-          <h2>요청사항 관리</h2>
+      <header class="top-header shared-topbar">
+        <strong class="shared-topbar-title">
+          요청사항 관리
+        </strong>
 
-          <p>
-            직원이 제출한 요청과 연차 신청을 확인하고
-            처리합니다.
-          </p>
-        </div>
+        <div class="shared-page-actions"></div>
         <div class="header-actions"></div>
       </header>
 
-      <section class="content">
-        <section class="workflow-summary">
-          <article>
-            <span>전체 요청</span>
-            <strong id="totalRequestCount">0</strong>
+      <div class="rq-page">
+        <section class="rq-summary" aria-label="전체 요청 처리 현황">
+          <article class="rq-stat rq-blue">
+            <span class="rq-stat-label">전체 요청</span>
+            <div class="rq-stat-value">
+              <strong id="totalRequestCount">0</strong>
+              <span>건</span>
+            </div>
+            <p>조회된 모든 요청</p>
           </article>
 
-          <article>
-            <span>승인 대기</span>
-            <strong id="pendingRequestCount">0</strong>
+          <article class="rq-stat rq-amber">
+            <span class="rq-stat-label">승인 대기</span>
+            <div class="rq-stat-value">
+              <strong id="pendingRequestCount">0</strong>
+              <span>건</span>
+            </div>
+            <p>관리자 확인이 필요합니다</p>
           </article>
 
-          <article>
-            <span>승인 완료</span>
-            <strong id="approvedRequestCount">0</strong>
+          <article class="rq-stat rq-green">
+            <span class="rq-stat-label">승인 완료</span>
+            <div class="rq-stat-value">
+              <strong id="approvedRequestCount">0</strong>
+              <span>건</span>
+            </div>
+            <p>승인 처리된 요청</p>
           </article>
 
-          <article>
-            <span>반려</span>
-            <strong id="rejectedRequestCount">0</strong>
+          <article class="rq-stat rq-red">
+            <span class="rq-stat-label">반려</span>
+            <div class="rq-stat-value">
+              <strong id="rejectedRequestCount">0</strong>
+              <span>건</span>
+            </div>
+            <p>반려 처리된 요청</p>
           </article>
-
         </section>
 
-        <section class="workflow-filter-area">
-          <div class="workflow-filter">
+        <section class="rq-panel" aria-labelledby="requestListTitle">
+          <div class="rq-panel-heading">
+            <div>
+              <h1 id="requestListTitle">직원 요청 목록</h1>
+              <p>
+                직원의 요청과 연차 신청을 확인하고 처리하세요.
+              </p>
+            </div>
+
+            <span id="requestCount" class="rq-count" aria-live="polite">
+              0건
+            </span>
+          </div>
+
+          <div class="rq-filters">
+            <label class="rq-field" for="requestTypeFilter">
+              <span>요청 유형</span>
               <select id="requestTypeFilter">
-              <option value="all">전체 유형</option>
-              <option value="annual_leave">연차 신청</option>
-              <option value="supply_request">비품 요청</option>
-              <option value="general_request">요청 사항</option>
-              <option value="phone_change">연락처 변경</option>
-              <option value="profile_change">정보 변경</option>
+                <option value="all">전체 유형</option>
+                <option value="annual_leave">연차 신청</option>
+                <option value="supply_request">비품 요청</option>
+                <option value="general_request">요청 사항</option>
+                <option value="phone_change">연락처 변경</option>
+                <option value="profile_change">정보 변경</option>
               </select>
+            </label>
 
+            <label class="rq-field" for="requestStatusFilter">
+              <span>처리 상태</span>
               <select id="requestStatusFilter">
-              <option value="pending">승인 대기</option>
-              <option value="all">전체 상태</option>
-              <option value="approved">승인 완료</option>
-              <option value="rejected">반려</option>
-              <option value="revoked">승인 철회</option>
-
+                <option value="pending">승인 대기</option>
+                <option value="all">전체 상태</option>
+                <option value="approved">승인 완료</option>
+                <option value="rejected">반려</option>
+                <option value="revoked">승인 철회</option>
               </select>
+            </label>
+
+            <p class="rq-filter-note">
+              처음에는 승인 대기 요청이 표시됩니다.
+            </p>
           </div>
 
-          <div class="workflow-type-legend" aria-label="요청 유형 색상 안내" > <span class="workflow-type annual-leave">연차 신청</span>
-              <span class="workflow-type supply">비품 요청</span>
-              <span class="workflow-type general">요청 사항</span>
-              <span class="workflow-type phone_change">연락처 변경</span>
-              <span class="workflow-type profile">정보 변경</span>
-          </div>
-        </section>
-
-
-        <section class="panel">
-          <div class="panel-header">
-            <h3>직원 요청 목록</h3>
-            <span id="requestCount">0건</span>
+          <div class="rq-legend" aria-label="요청 유형 색상 안내">
+            <span class="rq-legend-label">유형 안내</span>
+            <span class="workflow-type annual-leave">연차 신청</span>
+            <span class="workflow-type supply">비품 요청</span>
+            <span class="workflow-type general">요청 사항</span>
+            <span class="workflow-type request-phone">연락처 변경</span>
+            <span class="workflow-type profile">정보 변경</span>
           </div>
 
-          <div class="attendance-table-wrap">
-            <table class="attendance-table workflow-table">
+          <div
+            class="rq-table-scroll"
+            role="region"
+            aria-label="직원 요청 목록"
+            tabindex="0"
+          >
+            <table class="rq-table">
+              <colgroup>
+                <col class="rq-col-date" />
+                <col class="rq-col-employee" />
+                <col class="rq-col-type" />
+                <col class="rq-col-title" />
+                <col class="rq-col-content" />
+                <col class="rq-col-status" />
+                <col class="rq-col-note" />
+                <col class="rq-col-action" />
+                <col class="rq-col-detail" />
+              </colgroup>
+
               <thead>
                 <tr>
-                  <th>신청 접수일</th>
-                  <th>직원</th>
-                  <th>유형</th>
-                  <th>기간/제목</th>
-                  <th>신청 내용</th>
-                  <th>상태</th>
-                  <th>관리자 메모</th>
-                  <th>처리</th>
-                  <th>상세</th>
+                  <th scope="col">신청 접수일</th>
+                  <th scope="col">직원</th>
+                  <th scope="col">유형</th>
+                  <th scope="col">기간 / 제목</th>
+                  <th scope="col">신청 내용</th>
+                  <th scope="col">상태</th>
+                  <th scope="col">관리자 메모</th>
+                  <th scope="col">처리</th>
+                  <th scope="col">직원 상세</th>
                 </tr>
               </thead>
 
@@ -116,19 +161,17 @@
               </tbody>
             </table>
           </div>
+
+          <div class="rq-table-footer">
+            승인·반려 시 관리자 메모를 입력할 수 있습니다.
+          </div>
         </section>
-      </section>
+      </div>
     </main>
   </div>
 
   <script src="../public/js/common.js"></script>
-  <script
-    type="module"
-    src="../public/js/pc.js"
-  ></script>
-  <script
-    type="module"
-    src="../public/js/admin-requests.js"
-  ></script>
+  <script type="module" src="../public/js/pc.js"></script>
+  <script type="module" src="../public/js/admin-requests.js"></script>
 </body>
 </html>

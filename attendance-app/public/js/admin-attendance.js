@@ -629,7 +629,6 @@ function renderAttendanceTable(data) {
 
   attendanceTableBody.innerHTML = data
     .map((item) => {
-      const firstName = item.name.slice(0, 1);
       const checkOutClass = item.checkOut === "—" ? "muted" : "";
       const workTimeClass = item.workTime === "—" ? "muted" : "";
 
@@ -637,7 +636,6 @@ function renderAttendanceTable(data) {
         <tr>
           <td>
             <div class="employee">
-              <span class="avatar">${firstName}</span>
               <div>
                 <strong>${item.name}</strong>
                 <span style="display:block; font-size:11px; color:#888;">${item.department}</span>
