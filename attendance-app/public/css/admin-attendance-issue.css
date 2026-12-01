@@ -4,7 +4,7 @@ body[data-admin-page="attendance-issue"] .main {
 }
 
 .issue-page .issue-stats {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .issue-stats a {
@@ -70,7 +70,7 @@ body[data-admin-page="attendance-issue"] .main {
 
 .issue-page .issue-bottom {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: 16px;
 }

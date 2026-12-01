@@ -30,7 +30,7 @@
         <section class="at-heading">
           <div>
             <h1>지각·미출근 관리</h1>
-            <p id="todayDate">오늘 지각, 미출근, 위치 오류 직원을 확인합니다.</p>
+            <p id="todayDate">오늘 지각·미출근 직원을 확인합니다.</p>
           </div>
         </section>
 
@@ -51,11 +51,6 @@
           <a class="at-stat at-red" href="#issue-absent">
             <span>오늘 미출근</span>
             <div><strong id="issueAbsentCount">—</strong><small>명</small></div>
-          </a>
-
-          <a class="at-stat at-red" href="#issue-location">
-            <span>위치 오류 출근 시도</span>
-            <div><strong id="issueLocationCount">—</strong><small>건</small></div>
           </a>
 
           <a class="at-stat at-blue" href="#issue-repeat">
@@ -117,15 +112,6 @@
         </section>
 
         <div class="issue-bottom">
-          <section class="at-panel" id="issue-location" aria-labelledby="issue-location-title">
-            <div class="at-panel-head">
-              <h2 id="issue-location-title">위치 오류 출근 시도</h2>
-            </div>
-            <div id="locationErrorList" class="issue-feed">
-              <p class="issue-loading">출근 시도 기록을 불러오는 중입니다.</p>
-            </div>
-          </section>
-
           <section class="at-panel" id="issue-repeat" aria-labelledby="issue-repeat-title">
             <div class="at-panel-head">
               <h2 id="issue-repeat-title">반복 지각 직원</h2>

@@ -9,13 +9,11 @@ const todayDate = document.getElementById("todayDate");
 
 const issueLateCount = document.getElementById("issueLateCount");
 const issueAbsentCount = document.getElementById("issueAbsentCount");
-const issueLocationCount = document.getElementById("issueLocationCount");
 const issueRepeatLateCount = document.getElementById("issueRepeatLateCount");
 
 const lateTableBody = document.getElementById("lateTableBody");
 const absentTableBody = document.getElementById("absentTableBody");
 const repeatLateList = document.getElementById("repeatLateList");
-const locationErrorList = document.getElementById("locationErrorList");
 
 const reasonModal = document.getElementById("reasonModal");
 const modalCloseBtn = document.getElementById("modalCloseBtn");
@@ -30,6 +28,7 @@ let lateEmployees = [];
 let absentEmployees = [];
 let locationErrors = [];
 let selectedLateIndex = null;
+let issueActionsReady = false;
 
 function getAttendanceIssueDate() {
   const sixHours =
@@ -119,7 +118,7 @@ function setTodayText() {
     );
 
   todayDate.textContent =
-    `${formattedDate} 지각, 미출근, 위치 오류 직원을 확인합니다.`;
+    `${formattedDate} 지각·미출근 직원을 확인합니다.`;
 }
 
 function formatTime(timeString) {
@@ -223,6 +222,12 @@ async function saveIssueAction({
   reason = null,
   memo = null,
 }) {
+  if (!issueActionsReady) {
+    throw new Error(
+      "기존 처리 내역을 확인하지 못했습니다. 새로고침 후 다시 시도해 주세요."
+    );
+  }
+
   const { error } =
     await supabase.rpc(
       "admin_save_attendance_issue_action",
@@ -263,7 +268,6 @@ async function saveIssueAction({
 function updateStats() {
   if (issueLateCount) issueLateCount.textContent = lateEmployees.length;
   if (issueAbsentCount) issueAbsentCount.textContent = absentEmployees.length;
-  if (issueLocationCount) issueLocationCount.textContent = locationErrors.length;
 
   const repeatLateCount = lateEmployees.filter(
     (employee) => employee.monthlyLateCount >= 3
@@ -282,27 +286,17 @@ async function fetchIssueData() {
     assignmentResult,
     actionResult,
     shiftResult,
-    locationResult,
   ] = await Promise.all([
     supabase
       .from("users")
-      .select(
-        `
-          id,
-          name,
-          department,
-          status,
-          attendance_exempt
-        `
-      )
-      .eq(
-        "status",
-        "active"
-      )
-      .eq(
-        "attendance_exempt",
-        false
-      ),
+      .select(`
+        id,
+        name,
+        phone,
+        department,
+        status
+      `)
+      .eq("status", "active"),
 
     supabase
       .from("attendance")
@@ -317,7 +311,7 @@ async function fetchIssueData() {
         users (
           name,
           department,
-          attendance_exempt
+          status
         ),
         workplaces (
           name
@@ -347,14 +341,6 @@ async function fetchIssueData() {
         )
       `),
 
-    supabase.rpc(
-      "admin_get_attendance_issue_actions",
-      {
-        p_issue_date:
-          todayStr,
-      }
-    ),
-
     supabase
       .from("work_shifts")
       .select(
@@ -374,45 +360,76 @@ async function fetchIssueData() {
     ),
   ]);
 
-  if (
+// 기본 목록 조회가 실패하면 '직원 없음'으로 표시하지 않습니다.
+  const requiredError =
     userResult.error ||
     attendanceResult.error ||
     leaveResult.error ||
     assignmentResult.error ||
-    actionResult.error ||
-    shiftResult.error ||
-    locationResult.error
-  ) {
+    shiftResult.error;
+
+  if (requiredError) {
+    const checks = [
+      ["직원 정보", userResult],
+      ["출퇴근 기록", attendanceResult],
+      ["연차 정보", leaveResult],
+      ["근무지 배정", assignmentResult],
+      ["근무 시간대", shiftResult],
+    ];
+
+    const details = checks
+      .filter(([, result]) => result.error)
+      .map(([name, result]) => {
+        const error = result.error;
+
+        return [
+          `[${name}]`,
+          `코드: ${error.code || "없음"}`,
+          `내용: ${error.message || "알 수 없는 오류"}`,
+          error.details
+            ? `상세: ${error.details}`
+            : "",
+          error.hint
+            ? `안내: ${error.hint}`
+            : "",
+        ]
+          .filter(Boolean)
+          .join("\n");
+      })
+      .join("\n\n");
+
     console.error(
-      "지각·미출근 데이터 조회 실패:",
-      userResult.error ||
-      attendanceResult.error ||
-      leaveResult.error ||
-      assignmentResult.error ||
-      actionResult.error ||
-      shiftResult.error ||
-      locationResult.error
+      "지각·미출근 조회 오류:",
+      details
     );
 
-    lateEmployees = [];
-    absentEmployees = [];
-    locationErrors = [];
+    alert(details);
 
-    return;
+    throw requiredError;
+  }
+
+  // 사유·처리 내역 조회 실패는 직원 목록 조회를 막지 않습니다.
+  issueActionsReady = !actionResult.error;
+
+  if (actionResult.error) {
+    console.error(
+      "지각·미출근 처리 내역 조회 실패:",
+      actionResult.error
+    );
+
+    alert(
+      "직원 목록은 표시하지만 기존 처리 내역을 불러오지 못했습니다.\n" +
+      "새로고침 후 사유와 처리 상태를 변경해 주세요."
+    );
   }
 
   const allUsers =
     userResult.data || [];
 
   const attendanceData =
-    (
-      attendanceResult.data ||
-      []
-    ).filter(
+    (attendanceResult.data || []).filter(
       (attendance) =>
-        attendance.users
-          ?.attendance_exempt !==
-        true
+        attendance.users?.status === "active"
     );
 
   const shiftStartMap =
@@ -699,7 +716,7 @@ async function fetchIssueData() {
             ?.join(", ") ||
           "미설정",
 
-        phone: "—",
+        phone: user.phone || "—",
         status:
           issueActionMap.get(
             `${String(
@@ -708,47 +725,6 @@ async function fetchIssueData() {
           )?.action_status ||
           "미확인",
       }));
-
-const attendanceIncludedUserIds =
-  new Set(
-    allUsers.map(
-      (user) =>
-        String(user.id)
-    )
-  );
-
-locationErrors = (locationResult.data || [])
-  .filter((item) =>
-    attendanceIncludedUserIds.has(
-      String(item.user_id)
-    )
-  )
-  .map((item) => {
-    const message =
-      String(item.error_message || "").trim() ||
-      "위치 오류 안내 내용이 없습니다.";
-
-    let status = "확인 필요";
-
-    if (message.includes("벗어났습니다")) {
-      status = "범위 밖";
-    } else if (
-      message.includes("일정") ||
-      message.includes("배정 조건")
-    ) {
-      status = "일정·배정 확인";
-    }
-
-    return {
-      attemptId: item.id,
-      userId: item.user_id,
-      name: item.employee_name || "이름 없음",
-      department: item.department || "소속 없음",
-      time: formatTime(item.attempted_at),
-      message,
-      status,
-    };
-  });
   
 await applyMonthlyLateCount();
 }
@@ -988,57 +964,6 @@ function renderRepeatLateList() {
     .join("");
 }
 
-function renderLocationErrors() {
-  if (!locationErrorList) return;
-
-  locationErrorList.replaceChildren();
-
-  if (locationErrors.length === 0) {
-    const empty = document.createElement("p");
-
-    empty.style.padding = "16px";
-    empty.style.color = "#888";
-    empty.style.textAlign = "center";
-    empty.textContent =
-      "해당 날짜의 위치 오류 출근 시도가 없습니다.";
-
-    locationErrorList.append(empty);
-    return;
-  }
-
-  const fragment = document.createDocumentFragment();
-
-  for (const item of locationErrors) {
-    const card = document.createElement("div");
-    card.className = "location-error-item";
-
-    const top = document.createElement("div");
-    top.className = "location-error-item-top";
-
-    const name = document.createElement("strong");
-    name.textContent = item.name;
-
-    const status = document.createElement("span");
-    status.textContent = item.status;
-
-    top.append(name, status);
-
-    const meta = document.createElement("p");
-    meta.textContent =
-      `${item.department} · ${item.time}`;
-
-    const message = document.createElement("p");
-    message.textContent = item.message;
-    message.style.whiteSpace = "normal";
-    message.style.overflowWrap = "anywhere";
-
-    card.append(top, meta, message);
-    fragment.append(card);
-  }
-
-  locationErrorList.append(fragment);
-}
-
 function openReasonModal(index) {
   if (!reasonModal) return;
 
@@ -1149,15 +1074,68 @@ function renderAll() {
   renderLateTable();
   renderAbsentTable();
   renderRepeatLateList();
-  renderLocationErrors();
 }
 
 async function initIssuePage() {
   setTodayText();
   bindEvents();
 
-  await fetchIssueData();
-  renderAll();
+  try {
+    await fetchIssueData();
+    renderAll();
+  } catch (error) {
+    console.error(
+      "지각·미출근 화면 초기화 실패:",
+      error
+    );
+
+    if (issueLateCount) {
+      issueLateCount.textContent = "—";
+    }
+
+    if (issueAbsentCount) {
+      issueAbsentCount.textContent = "—";
+    }
+
+    if (issueRepeatLateCount) {
+      issueRepeatLateCount.textContent = "—";
+    }
+
+    if (lateTableBody) {
+      lateTableBody.innerHTML = `
+        <tr>
+          <td
+            colspan="8"
+            class="empty-row"
+            style="padding:30px; text-align:center;"
+          >
+            지각 정보를 불러오지 못했습니다.
+            페이지를 새로고침해 주세요.
+          </td>
+        </tr>
+      `;
+    }
+
+    if (absentTableBody) {
+      absentTableBody.innerHTML = `
+        <tr>
+          <td
+            colspan="6"
+            class="empty-row"
+            style="padding:30px; text-align:center;"
+          >
+            미출근 정보를 불러오지 못했습니다.
+            페이지를 새로고침해 주세요.
+          </td>
+        </tr>
+      `;
+    }
+
+    if (repeatLateList) {
+      repeatLateList.textContent =
+        "반복 지각 정보를 불러오지 못했습니다.";
+    }
+  }
 }
 
 initIssuePage();
