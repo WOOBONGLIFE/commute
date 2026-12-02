@@ -262,94 +262,93 @@ async function fetchAllMonthlyRows({
   startDate,
   endDate,
   annualLeaveOnly = false,
-  }) {
+}) {
   const records = [];
   const pageSize = 500;
   let offset = 0;
 
-                    while (true) {
-                        let query = supabase
-                              .from(table)
-                                    .select(columns)
-                                          .gte(dateColumn, startDate)
-                                                .lt(dateColumn, endDate);
+  while (true) {
+    let query = supabase
+      .from(table)
+      .select(columns)
+      .gte(dateColumn, startDate)
+      .lt(dateColumn, endDate);
 
-                                                    if (annualLeaveOnly) {
-                                                          query = query.eq("day_type", "annual_leave");
-                                                              }
+    if (annualLeaveOnly) {
+      query = query.eq("day_type", "annual_leave");
+    }
 
-                                                                  const { data, error } = await query
-                                                                        .order(dateColumn, { ascending: true })
-                                                                              .order("id", { ascending: true })
-                                                                                    .range(offset, offset + pageSize - 1);
+    const { data, error } = await query
+      .order(dateColumn, { ascending: true })
+      .order("id", { ascending: true })
+      .range(offset, offset + pageSize - 1);
 
-                                                                                        if (error) {
-                                                                                              throw error;
-                                                                                                  }
+    if (error) {
+      throw error;
+    }
 
-                                                                                                      const rows = data || [];
+    const rows = data || [];
 
-                                                                                                          if (rows.length === 0) {
-                                                                                                                break;
-                                                                                                                    }
+    if (rows.length === 0) {
+      break;
+    }
 
-                                                                                                                        records.push(...rows);
-                                                                                                                            offset += rows.length;
-                                                                                                                              }
+    records.push(...rows);
+    offset += rows.length;
+  }
 
-                                                                                                                                return records;
-                                                                                                                                }
+  return records;
+}
 
 async function fetchMonthlyData() {
-    const selectedMonth =
-        monthFilter.value || getCurrentMonth();
+  const selectedMonth =
+    monthFilter.value || getCurrentMonth();
 
-          const { startDate, endDate } =
-              getMonthRange(selectedMonth);
+  const { startDate, endDate } =
+    getMonthRange(selectedMonth);
 
-                const [attendanceData, leaveData] =
-                    await Promise.all([
-                          fetchAllMonthlyRows({
-                                  table: "attendance",
+  const [attendanceData, leaveData] =
+    await Promise.all([
+      fetchAllMonthlyRows({
+        table: "attendance",
 
-                                          columns: `
-                                                    id,
-                                                              user_id,
-                                                                        workplace_id,
-                                                                                  work_date,
-                                                                                            check_in_time,
-                                                                                                      check_out_time,
-                                                                                                                status,
-                                                                                                                          memo
-                                                                                                                                  `,
+        columns: `
+          id,
+          user_id,
+          workplace_id,
+          work_date,
+          check_in_time,
+          check_out_time,
+          status,
+          memo
+        `,
 
-                                                                                                                                          dateColumn: "work_date",
-                                                                                                                                                  startDate,
-                                                                                                                                                          endDate,
-                                                                                                                                                                }),
+        dateColumn: "work_date",
+        startDate,
+        endDate,
+      }),
 
-                                                                                                                                                                      fetchAllMonthlyRows({
-                                                                                                                                                                              table: "employee_daily_notes",
+      fetchAllMonthlyRows({
+        table: "employee_daily_notes",
 
-                                                                                                                                                                                      columns: `
-                                                                                                                                                                                                id,
-                                                                                                                                                                                                          user_id,
-                                                                                                                                                                                                                    note_date,
-                                                                                                                                                                                                                              content,
-                                                                                                                                                                                                                                        day_type
-                                                                                                                                                                                                                                                `,
+        columns: `
+          id,
+          user_id,
+          note_date,
+          content,
+          day_type
+        `,
 
-                                                                                                                                                                                                                                                        dateColumn: "note_date",
-                                                                                                                                                                                                                                                                startDate,
-                                                                                                                                                                                                                                                                        endDate,
-                                                                                                                                                                                                                                                                                annualLeaveOnly: true,
-                                                                                                                                                                                                                                                                                      }),
-                                                                                                                                                                                                                                                                                          ]);
+        dateColumn: "note_date",
+        startDate,
+        endDate,
+        annualLeaveOnly: true,
+      }),
+    ]);
 
-                                                                                                                                                                                                                                                                                            // 두 조회가 모두 성공한 다음 화면 데이터를 갱신합니다.
-                                                                                                                                                                                                                                                                                              attendanceRecords = attendanceData;
-                                                                                                                                                                                                                                                                                                leaveRecords = leaveData;
-                                                                                                                                                                                                                                                                                                }
+  // 두 조회가 모두 성공한 다음 화면 데이터를 갱신합니다.
+  attendanceRecords = attendanceData;
+  leaveRecords = leaveData;
 }
 
 /* =========================
@@ -623,11 +622,10 @@ function filterEmployeePrintOptions() {
 
   employeePrintSelect.innerHTML = `
     <option value="">
-      ${
-        matchedEmployees.length
-          ? "직원을 선택하세요"
-          : "검색 결과가 없습니다"
-      }
+      ${matchedEmployees.length
+      ? "직원을 선택하세요"
+      : "검색 결과가 없습니다"
+    }
     </option>
 
     ${matchedEmployees
@@ -767,12 +765,12 @@ function renderEmployeeTable() {
         const workplaceHtml =
           summary.workplaceNames.length
             ? summary.workplaceNames
-                .map((name) => `
+              .map((name) => `
                   <span class="monthly-workplace-chip">
                     ${escapeHtml(name)}
                   </span>
                 `)
-                .join("")
+              .join("")
             : `
               <span class="monthly-workplace-chip">
                 미배정
@@ -807,15 +805,14 @@ function renderEmployeeTable() {
             </td>
 
             <td>
-              ${
-                summary.lateCount
-                  ? `
+              ${summary.lateCount
+            ? `
                     <strong class="status-late-text">
                       ${summary.lateCount}회
                     </strong>
                   `
-                  : "0회"
-              }
+            : "0회"
+          }
             </td>
 
             <td>
@@ -826,22 +823,22 @@ function renderEmployeeTable() {
 
             <td>
               ${escapeHtml(
-                formatWorkMinutes(summary.totalWorkMinutes)
-              )}
+            formatWorkMinutes(summary.totalWorkMinutes)
+          )}
             </td>
 
             <td>
               ${escapeHtml(
-                formatDate(summary.lastAttendanceDate)
-              )}
+            formatDate(summary.lastAttendanceDate)
+          )}
             </td>
 
             <td>
               <div class="monthly-table-actions">
                 <a
                   href="admin-employee-detail.html?id=${encodeURIComponent(
-                    summary.userId
-                  )}"
+            summary.userId
+          )}"
                 >
                   상세
                 </a>
@@ -850,8 +847,8 @@ function renderEmployeeTable() {
                   type="button"
                   class="monthly-personal-print"
                   data-employee-print-id="${escapeHtml(
-                    summary.userId
-                  )}"
+            summary.userId
+          )}"
                 >
                   출력
                 </button>
@@ -1643,9 +1640,9 @@ async function printEmployeeMonthlyAttendance(userId) {
           <table class="monthly-report-table">
             <colgroup>
               ${Array.from(
-                { length: daysInMonth },
-                () => "<col />"
-              ).join("")}
+        { length: daysInMonth },
+        () => "<col />"
+      ).join("")}
             </colgroup>
 
             <tbody class="employee-block">
@@ -1656,8 +1653,8 @@ async function printEmployeeMonthlyAttendance(userId) {
                       이름:
                       <strong>
                         ${escapeHtml(
-                          employee.name || "이름 없음"
-                        )}
+        employee.name || "이름 없음"
+      )}
                       </strong>
                     </span>
 
@@ -1672,8 +1669,8 @@ async function printEmployeeMonthlyAttendance(userId) {
                       소속:
                       <strong>
                         ${escapeHtml(
-                          employee.department || "소속 미지정"
-                        )}
+        employee.department || "소속 미지정"
+      )}
                       </strong>
                     </span>
                   </div>
@@ -1766,7 +1763,7 @@ function printWorkplaceMonthlyAttendance(workplaceId) {
           "ko"
         )
       );
-      
+
   if (!targetEmployees.length) {
     alert(
       "선택한 현장에 출력할 직원이 없습니다."
@@ -1878,8 +1875,8 @@ function printWorkplaceMonthlyAttendance(workplaceId) {
                     이름:
                     <strong>
                       ${escapeHtml(
-                        employee.name || "이름 없음"
-                      )}
+          employee.name || "이름 없음"
+        )}
                     </strong>
                   </span>
 
@@ -1894,8 +1891,8 @@ function printWorkplaceMonthlyAttendance(workplaceId) {
                     소속:
                     <strong>
                       ${escapeHtml(
-                        employee.department || "소속 미지정"
-                      )}
+          employee.department || "소속 미지정"
+        )}
                     </strong>
                   </span>
                 </div>
@@ -2066,9 +2063,9 @@ function printWorkplaceMonthlyAttendance(workplaceId) {
           <table class="monthly-report-table">
             <colgroup>
               ${Array.from(
-                { length: daysInMonth },
-                () => "<col />"
-              ).join("")}
+        { length: daysInMonth },
+        () => "<col />"
+      ).join("")}
             </colgroup>
 
             ${employeeBlocks}
