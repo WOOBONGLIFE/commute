@@ -253,67 +253,103 @@ async function fetchBaseData() {
     assignmentResult.data || [];
 }
 
+// 서버의 한 번 조회 건수 제한과 관계없이
+// 조건에 맞는 기록을 나누어 끝까지 가져옵니다.
+async function fetchAllMonthlyRows({
+  table,
+  columns,
+  dateColumn,
+  startDate,
+  endDate,
+  annualLeaveOnly = false,
+  }) {
+  const records = [];
+  const pageSize = 500;
+  let offset = 0;
+
+                    while (true) {
+                        let query = supabase
+                              .from(table)
+                                    .select(columns)
+                                          .gte(dateColumn, startDate)
+                                                .lt(dateColumn, endDate);
+
+                                                    if (annualLeaveOnly) {
+                                                          query = query.eq("day_type", "annual_leave");
+                                                              }
+
+                                                                  const { data, error } = await query
+                                                                        .order(dateColumn, { ascending: true })
+                                                                              .order("id", { ascending: true })
+                                                                                    .range(offset, offset + pageSize - 1);
+
+                                                                                        if (error) {
+                                                                                              throw error;
+                                                                                                  }
+
+                                                                                                      const rows = data || [];
+
+                                                                                                          if (rows.length === 0) {
+                                                                                                                break;
+                                                                                                                    }
+
+                                                                                                                        records.push(...rows);
+                                                                                                                            offset += rows.length;
+                                                                                                                              }
+
+                                                                                                                                return records;
+                                                                                                                                }
+
 async function fetchMonthlyData() {
-  const selectedMonth =
-    monthFilter.value || getCurrentMonth();
+    const selectedMonth =
+        monthFilter.value || getCurrentMonth();
 
-  const {
-    startDate,
-    endDate,
-  } = getMonthRange(selectedMonth);
+          const { startDate, endDate } =
+              getMonthRange(selectedMonth);
 
-  const [
-    attendanceResult,
-    leaveResult,
-  ] = await Promise.all([
-    supabase
-      .from("attendance")
-      .select(`
-        id,
-        user_id,
-        workplace_id,
-        work_date,
-        check_in_time,
-        check_out_time,
-        status,
-        memo
-      `)
-      .gte("work_date", startDate)
-      .lt("work_date", endDate)
-      .order("work_date", {
-        ascending: true,
-      }),
+                const [attendanceData, leaveData] =
+                    await Promise.all([
+                          fetchAllMonthlyRows({
+                                  table: "attendance",
 
-    supabase
-      .from("employee_daily_notes")
-      .select(`
-        id,
-        user_id,
-        note_date,
-        content,
-        day_type
-      `)
-      .eq("day_type", "annual_leave")
-      .gte("note_date", startDate)
-      .lt("note_date", endDate)
-      .order("note_date", {
-        ascending: true,
-      }),
-  ]);
+                                          columns: `
+                                                    id,
+                                                              user_id,
+                                                                        workplace_id,
+                                                                                  work_date,
+                                                                                            check_in_time,
+                                                                                                      check_out_time,
+                                                                                                                status,
+                                                                                                                          memo
+                                                                                                                                  `,
 
-  if (attendanceResult.error) {
-    throw attendanceResult.error;
-  }
+                                                                                                                                          dateColumn: "work_date",
+                                                                                                                                                  startDate,
+                                                                                                                                                          endDate,
+                                                                                                                                                                }),
 
-  if (leaveResult.error) {
-    throw leaveResult.error;
-  }
+                                                                                                                                                                      fetchAllMonthlyRows({
+                                                                                                                                                                              table: "employee_daily_notes",
 
-  attendanceRecords =
-    attendanceResult.data || [];
+                                                                                                                                                                                      columns: `
+                                                                                                                                                                                                id,
+                                                                                                                                                                                                          user_id,
+                                                                                                                                                                                                                    note_date,
+                                                                                                                                                                                                                              content,
+                                                                                                                                                                                                                                        day_type
+                                                                                                                                                                                                                                                `,
 
-  leaveRecords =
-    leaveResult.data || [];
+                                                                                                                                                                                                                                                        dateColumn: "note_date",
+                                                                                                                                                                                                                                                                startDate,
+                                                                                                                                                                                                                                                                        endDate,
+                                                                                                                                                                                                                                                                                annualLeaveOnly: true,
+                                                                                                                                                                                                                                                                                      }),
+                                                                                                                                                                                                                                                                                          ]);
+
+                                                                                                                                                                                                                                                                                            // 두 조회가 모두 성공한 다음 화면 데이터를 갱신합니다.
+                                                                                                                                                                                                                                                                                              attendanceRecords = attendanceData;
+                                                                                                                                                                                                                                                                                                leaveRecords = leaveData;
+                                                                                                                                                                                                                                                                                                }
 }
 
 /* =========================
