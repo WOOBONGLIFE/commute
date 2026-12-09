@@ -576,3 +576,248 @@ body[data-admin-page="requests"] .main {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* 요청 목록의 첨부사진 보기 */
+body[data-admin-page="requests"] .request-photo-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  margin-top: 8px;
+  padding: 6px 11px;
+  border: 1px solid #c9dcf5;
+  border-radius: 7px;
+  background: #f4f8ff;
+  color: #2563b8;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+
+body[data-admin-page="requests"] .request-photo-button:hover {
+  border-color: #91b9ec;
+  background: #e8f1ff;
+}
+
+body[data-admin-page="requests"] .request-photo-button:disabled {
+  opacity: .55;
+  cursor: wait;
+}
+
+/* 원본 파일명 */
+body[data-admin-page="requests"] .request-photo-original {
+  margin-top: 12px;
+  color: #7b899c;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* 파일명 입력 및 다운로드 영역 */
+body[data-admin-page="requests"] .request-photo-controls {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid #e0e9f5;
+  border-radius: 10px;
+  background: #f8faff;
+}
+
+body[data-admin-page="requests"] .request-photo-name-label {
+  display: flex;
+  flex: 1 1 220px;
+  flex-direction: column;
+  min-width: 0;
+  gap: 7px;
+  margin: 0;
+  color: #344965;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+body[data-admin-page="requests"] .request-photo-name-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 40px;
+  overflow: hidden;
+  border: 1px solid #ccd9eb;
+  border-radius: 7px;
+  background: #fff;
+}
+
+body[data-admin-page="requests"] .request-photo-name-row:focus-within {
+  border-color: #3982ef;
+  box-shadow: 0 0 0 3px rgb(57 130 239 / 10%);
+}
+
+body[data-admin-page="requests"] .request-photo-name-row input {
+  box-sizing: border-box;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  margin: 0;
+  padding: 9px 11px;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+  color: #20334f;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+body[data-admin-page="requests"] .request-photo-extension {
+  flex-shrink: 0;
+  padding: 0 12px;
+  border-left: 1px solid #e4ebf4;
+  color: #7a8aa0;
+  font-size: 12px;
+}
+
+/* 사진 다운로드 */
+body[data-admin-page="requests"] .request-photo-download {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 10px 17px;
+  border: 1px solid #1766dc;
+  border-radius: 7px;
+  background: #216fee;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .15s;
+}
+
+body[data-admin-page="requests"] .request-photo-download:hover {
+  background: #145bd0;
+  color: #fff;
+}
+
+body[data-admin-page="requests"] .request-photo-button:focus-visible,
+body[data-admin-page="requests"] .request-photo-download:focus-visible {
+  outline: 3px solid #9ec5ff;
+  outline-offset: 3px;
+}
+
+body[data-admin-page="requests"] .request-photo-name-guide {
+  margin: 8px 2px 0;
+  color: #7b899c;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+@media (max-width: 520px) {
+  body[data-admin-page="requests"] .request-photo-controls {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px;
+  }
+
+  body[data-admin-page="requests"] .request-photo-name-label {
+    flex: none;
+  }
+
+  body[data-admin-page="requests"] .request-photo-download {
+    width: 100%;
+  }
+}
+
+body[data-admin-page="requests"] .request-photo-dialog {
+  box-sizing: border-box;
+  width: min(760px, calc(100vw - 32px));
+  max-height: 90vh;
+  max-height: 90dvh;
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid #dce5f1;
+  border-radius: 14px;
+  background: #fff;
+  color: #172b49;
+}
+
+body[data-admin-page="requests"] .request-photo-dialog::backdrop {
+  background: rgb(15 23 42 / 55%);
+}
+
+body[data-admin-page="requests"] .request-photo-header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid #e3ebf5;
+  background: #fff;
+}
+
+body[data-admin-page="requests"] .request-photo-header h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+body[data-admin-page="requests"] .request-photo-header button {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: #f1f5fa;
+  color: #334155;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+body[data-admin-page="requests"] .request-photo-body {
+  padding: 18px;
+}
+
+body[data-admin-page="requests"] .request-photo-body figure {
+  margin: 0 0 20px;
+}
+
+body[data-admin-page="requests"] .request-photo-body figure:last-child {
+  margin-bottom: 0;
+}
+
+body[data-admin-page="requests"] .request-photo-body img {
+  display: block;
+  width: 100%;
+  height: auto;
+
+  /* 세로로 긴 사진도 화면 안에 맞춰 표시 */
+  max-height: 55vh;
+  max-height: 55dvh;
+  object-fit: contain;
+
+  border-radius: 8px;
+  background: #f5f7fb;
+}
+
+body[data-admin-page="requests"] .request-photo-body figcaption {
+  margin-top: 10px;
+  color: #64748b;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}

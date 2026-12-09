@@ -400,3 +400,4 @@ body[data-admin-page="requests"] .workflow-table { width: 100%; min-width: 1180p
   #checklistDetailModal #checklistDetailPhotoEditTools { order: -1; margin-right: auto; margin-left: 0; }
   #checklistDetailModal #checklistDetailPhotoEditTools[hidden] { display: none !important; }
 }
+

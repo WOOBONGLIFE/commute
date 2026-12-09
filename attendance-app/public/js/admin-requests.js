@@ -167,6 +167,212 @@ async function loadRequests() {
   renderRequests();
 }
 
+let requestPhotoDialog = null;
+let requestPhotoUrls = [];
+
+function releaseRequestPhotoUrls() {
+  requestPhotoUrls.forEach((url) => URL.revokeObjectURL(url));
+  requestPhotoUrls = [];
+}
+
+function getRequestPhotoDialog() {
+  if (requestPhotoDialog) return requestPhotoDialog;
+
+  const dialog = document.createElement("dialog");
+  dialog.className = "request-photo-dialog";
+  dialog.setAttribute("aria-labelledby", "requestPhotoTitle");
+
+  dialog.innerHTML = `
+    <div class="request-photo-header">
+      <h2 id="requestPhotoTitle">첨부사진</h2>
+      <button type="button" data-photo-close aria-label="닫기">
+        ×
+      </button>
+    </div>
+    <div class="request-photo-body"></div>
+  `;
+
+  dialog.querySelector("[data-photo-close]")
+    .addEventListener("click", () => dialog.close());
+
+  dialog.addEventListener("close", () => {
+    dialog.querySelector(".request-photo-body").replaceChildren();
+    releaseRequestPhotoUrls();
+  });
+
+  document.body.append(dialog);
+  requestPhotoDialog = dialog;
+
+  return dialog;
+}
+
+function createRequestPhotoUrl(file) {
+  const allowedTypes = [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+  ];
+
+  if (!allowedTypes.includes(file.mime_type)) {
+    throw new Error("지원하지 않는 사진 형식입니다.");
+  }
+
+  const base64 = String(file.file_base64 || "")
+    .replace(/\s/g, "");
+
+  if (!base64) {
+    throw new Error("첨부사진 데이터가 없습니다.");
+  }
+
+  const binary = atob(base64);
+  const bytes = Uint8Array.from(
+    binary,
+    (character) => character.charCodeAt(0)
+  );
+
+  return URL.createObjectURL(
+    new Blob([bytes], { type: file.mime_type })
+  );
+}
+
+async function showRequestPhotos(requestId, button) {
+  const originalText = button.textContent;
+  button.disabled = true;
+  button.textContent = "사진 불러오는 중…";
+
+  try {
+    const { data, error } = await supabase.rpc(
+      "admin_get_request_attachments",
+      { p_request_id: requestId }
+    );
+
+    if (error) throw error;
+
+    if (!Array.isArray(data) || data.length === 0) {
+      alert("저장된 첨부사진이 없습니다.");
+      return;
+    }
+
+    const dialog = getRequestPhotoDialog();
+
+    // 다른 사진이 열려 있으면 먼저 닫아주세요.
+    if (dialog.open) return;
+
+    releaseRequestPhotoUrls();
+
+    const body = dialog.querySelector(".request-photo-body");
+    body.replaceChildren();
+
+    data.forEach((file) => {
+      const url = createRequestPhotoUrl(file);
+      requestPhotoUrls.push(url);
+
+      const figure = document.createElement("figure");
+
+      const img = document.createElement("img");
+      img.src = url;
+      img.alt = file.file_name || "요청 첨부사진";
+
+      const extension = {
+        "image/jpeg": ".jpg",
+        "image/png": ".png",
+        "image/webp": ".webp",
+      }[file.mime_type];
+
+      const originalName = String(
+        file.file_name || `첨부사진${extension}`
+      );
+
+      const originalBaseName = originalName.replace(
+        /\.(jpe?g|png|webp)$/i,
+        ""
+      );
+
+      const caption = document.createElement("figcaption");
+      caption.className = "request-photo-original";
+      caption.textContent = `원본 파일명: ${originalName}`;
+
+      const controls = document.createElement("div");
+      controls.className = "request-photo-controls";
+
+      const nameLabel = document.createElement("label");
+      nameLabel.className = "request-photo-name-label";
+
+      const labelText = document.createElement("span");
+      labelText.textContent = "다운로드 파일명";
+
+      const inputRow = document.createElement("div");
+      inputRow.className = "request-photo-name-row";
+
+      const nameInput = document.createElement("input");
+      nameInput.type = "text";
+      nameInput.value = originalBaseName;
+      nameInput.maxLength = 100;
+      nameInput.placeholder = "파일 이름을 입력하세요";
+      nameInput.autocomplete = "off";
+
+      const extensionText = document.createElement("span");
+      extensionText.className = "request-photo-extension";
+      extensionText.textContent = extension;
+
+      inputRow.append(nameInput, extensionText);
+      nameLabel.append(labelText, inputRow);
+
+      const download = document.createElement("a");
+      download.href = url;
+      download.className = "request-photo-download";
+      download.textContent = "↓ 사진 다운로드";
+
+      function updateDownloadName() {
+        const cleanName = nameInput.value
+          .trim()
+          .replace(/\.(jpe?g|png|webp)$/i, "")
+          .replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_")
+          .replace(/[. ]+$/g, "")
+          .slice(0, 100);
+
+        download.download =
+          `${cleanName || "첨부사진"}${extension}`;
+      }
+
+      nameInput.addEventListener("input", updateDownloadName);
+      download.addEventListener("click", updateDownloadName);
+
+      updateDownloadName();
+
+      const guide = document.createElement("p");
+      guide.className = "request-photo-name-guide";
+      guide.textContent =
+        "입력한 이름으로 다운로드됩니다. 원본 파일명은 변경되지 않습니다.";
+
+      controls.append(nameLabel, download);
+      figure.append(img, caption, controls, guide);
+      body.append(figure);
+    });
+
+    dialog.showModal();
+  } catch (error) {
+    releaseRequestPhotoUrls();
+
+    console.error("첨부사진 조회 실패:", error);
+    alert("첨부사진을 불러오지 못했습니다. 관리자 로그인과 SQL 적용 여부를 확인해 주세요.");
+  } finally {
+    button.disabled = false;
+    button.textContent = originalText;
+  }
+}
+
+// 목록이 새로 그려져도 사진 버튼이 동작하도록 연결합니다.
+tableBody.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-request-photo-id]");
+  if (!button || button.disabled) return;
+
+  void showRequestPhotos(
+    button.dataset.requestPhotoId,
+    button
+  );
+});
+
 function renderRequests() {
   const selectedType =
     typeFilter.value;
@@ -262,9 +468,21 @@ function renderRequests() {
             </td>
 
             <td class="workflow-content">
-              ${escapeHtml(
-                request.content || "-"
-              )}
+              <div>${escapeHtml(request.content || "-")}</div>
+
+              ${
+                request.has_attachment
+                  ? `
+                    <button
+                      type="button"
+                      class="request-photo-button"
+                      data-request-photo-id="${escapeHtml(request.id)}"
+                    >
+                      첨부사진 보기
+                    </button>
+                  `
+                  : ""
+              }
             </td>
 
             <td>
