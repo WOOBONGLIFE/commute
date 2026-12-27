@@ -2,6 +2,7 @@
    🔥 관리자 직원 상세 및 근무표 관리 (Supabase 실시간 DB 연동)
 ========================================================= */
 import supabase from "./supabase.js";
+import { mountRegionAssignment } from "./admin-region-assignment.js?v=1";
 
 const urlParams = new URLSearchParams(window.location.search);
 const targetUserId = urlParams.get("id");
@@ -2459,6 +2460,8 @@ async function openRegionEditModal() {
     return;
   }
 
+  regionEditSaveBtn.disabled = true;
+  regionEditModal.querySelector(".assignment-clear").disabled = true;
   regionEditList.innerHTML =
     "근무지 정보를 불러오는 중입니다.";
 
@@ -2483,9 +2486,9 @@ async function openRegionEditModal() {
           id,
           name,
           address,
+          radius_m,
           is_active
         `)
-        .eq("is_active", true)
         .order("name", {
           ascending: true,
         }),
@@ -2516,7 +2519,6 @@ async function openRegionEditModal() {
           is_active,
           sort_order
         `)
-        .eq("is_active", true)
         .order("sort_order", {
           ascending: true,
         })
@@ -2537,8 +2539,8 @@ async function openRegionEditModal() {
       throw shiftResult.error;
     }
 
-    const workplaces =
-      workplaceResult.data || [];
+    if (!regionEditModal.classList.contains("open")) return;
+    const allWorkplaces = workplaceResult.data || [];
 
     const assignments =
       assignmentResult.data || [];
@@ -2555,18 +2557,8 @@ async function openRegionEditModal() {
         )
       );
 
-    const workShifts =
-      shiftResult.data || [];
-
-    if (!workplaces.length) {
-      regionEditList.innerHTML = `
-        <div class="detail-workplace-empty">
-          등록된 활성 근무지가 없습니다.
-        </div>
-      `;
-
-      return;
-    }
+    const workplaces = allWorkplaces.filter(w => w.is_active === true || assignmentMap.has(String(w.id)));
+    const workShifts = shiftResult.data || [];
 
     const weekDays = [
       "월",
@@ -2701,7 +2693,7 @@ async function openRegionEditModal() {
                             (shift) =>
                               String(
                                 shift.workplace_id
-                              ) === workplaceId
+                              ) === workplaceId && (shift.is_active || String(shift.id) === String(assignment?.work_shift_id))
                           )
                           .map(
                             (shift) => `
@@ -2722,7 +2714,7 @@ async function openRegionEditModal() {
                               >
                                 ${escapeHtml(
                                   shift.name
-                                )}
+                                )}${shift.is_active ? "" : " (비활성)"}
                                 (${escapeHtml(
                                   String(
                                     shift.start_time
@@ -2913,6 +2905,18 @@ async function openRegionEditModal() {
 
         syncCardState();
       });
+    mountRegionAssignment({
+      root: regionEditList,
+      employee: currentEmployeeData,
+      workplaces,
+      originalIds: [...assignmentMap.keys()],
+      rows: [...regionEditList.querySelectorAll(".detail-workplace-card")],
+      shifts: workShifts,
+      supabase,
+      detailed: true,
+      onMissing: [...assignmentMap.keys()].some(id => !workplaces.some(w => String(w.id) === id)) ||
+        assignments.some(a => a.work_shift_id != null && !workShifts.some(s => String(s.id) === String(a.work_shift_id)))
+    });
   } catch (error) {
     console.error(
       "근무지 배정 정보 조회 실패:",
@@ -2936,6 +2940,7 @@ function closeRegionEditModal() {
 }
 
 async function saveEmployeeRegions() {
+  if (regionEditSaveBtn.disabled) return;
   const selectedCards = [
     ...regionEditList
       .querySelectorAll(
@@ -2952,21 +2957,22 @@ async function saveEmployeeRegions() {
   for (
     const card of selectedCards
   ) {
+    const schedule = card.assignmentSchedule || card;
     const workplaceId =
       card.dataset.workplaceId;
 
     const startDate =
-      card.querySelector(
+      schedule.querySelector(
         ".detail-workplace-start-date"
       )?.value || null;
 
     const endDate =
-      card.querySelector(
+      schedule.querySelector(
         ".detail-workplace-end-date"
       )?.value || null;
 
     const workShiftId =
-      card.querySelector(
+      schedule.querySelector(
         ".detail-workplace-shift-select"
       )?.value || null;
 
@@ -2983,7 +2989,7 @@ async function saveEmployeeRegions() {
     }
 
     const everyDay =
-      card.querySelector(
+      schedule.querySelector(
         ".detail-every-day-check"
       )?.checked;
 
@@ -2991,7 +2997,7 @@ async function saveEmployeeRegions() {
       everyDay
         ? []
         : [
-            ...card.querySelectorAll(
+            ...schedule.querySelectorAll(
               ".detail-weekday-check:checked"
             ),
           ].map(
@@ -3096,7 +3102,7 @@ async function saveEmployeeRegions() {
       false;
 
     regionEditSaveBtn.textContent =
-      "근무지 배정 저장";
+      "배정 저장";
   }
 }
 

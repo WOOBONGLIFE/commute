@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="../public/css/pc.css" />
   <link rel="stylesheet" href="../public/css/admin.css" />
   <link rel="stylesheet" href="../public/css/admin-employees.css" />
+  <link rel="stylesheet" href="../public/css/admin-region-assignment.css?v=1" />
 </head>
 
 <body data-admin-page="employees">
@@ -336,34 +337,24 @@
   </div>
 
     <!-- 근무지 빠른 배정 팝업 -->
-  <div id="quickAssignModal" class="quick-assign-modal"aria-hidden="true" >
-    <div class="quick-assign-panel">
-      <header class="quick-assign-header">
+  <div id="quickAssignModal" class="quick-assign-modal assignment-modal" aria-hidden="true" >
+    <div class="quick-assign-panel assignment-panel" role="dialog" aria-modal="true" aria-labelledby="quickAssignTitle">
+      <header class="quick-assign-header assignment-header">
+        <span class="assignment-title-icon" aria-hidden="true"></span>
         <div>
-          <p>QUICK ASSIGN</p>
-          <h2 id="quickAssignTitle">
-            근무지 배정
-          </h2>
-
-          <span id="quickAssignEmployeeName">
-            직원명
-          </span>
+          <h2 id="quickAssignTitle">지역 배정</h2>
+          <p>직원이 근무할 지역을 선택해 주세요.</p>
         </div>
-
-        <button
-          id="quickAssignCloseBtn"
-          type="button"
-        >
-          ×
-        </button>
+        <button id="quickAssignCloseBtn" type="button" aria-label="닫기">×</button>
       </header>
 
       <div
         id="quickAssignOptionList"
-        class="quick-assign-option-list"
+        class="quick-assign-option-list assignment-content"
       ></div>
 
-      <footer class="quick-assign-actions">
+      <footer class="quick-assign-actions assignment-footer">
+        <button type="button" class="assignment-clear" disabled>배정 해제</button>
         <button
           id="quickAssignCancelBtn"
           type="button"
@@ -372,7 +363,7 @@
         </button>
 
         <button
-          id="quickAssignSaveBtn"
+          id="quickAssignSaveBtn" class="assignment-save"
           type="button"
         >
           배정 저장
@@ -383,6 +374,6 @@
 
   <script src="../public/js/common.js"></script>
   <script type="module" src="../public/js/pc.js?v=48"></script>
-  <script type="module" src="../public/js/admin-employees.js?v=50"></script>
+  <script type="module" src="../public/js/admin-employees.js?v=51"></script>
   <script type="module" src="../public/js/admin-app-approval.js?v=48" ></script> </body>
 </html>

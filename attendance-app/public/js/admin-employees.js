@@ -8,6 +8,7 @@
 ========================================================= */
 
 import supabase from "./supabase.js";
+import { mountRegionAssignment } from "./admin-region-assignment.js?v=1";
 
 /* =========================
   DOM
@@ -103,8 +104,6 @@ const quickAssignModal =
 const quickAssignTitle =
   document.getElementById("quickAssignTitle");
 
-const quickAssignEmployeeName =
-  document.getElementById("quickAssignEmployeeName");
 
 const quickAssignOptionList =
   document.getElementById("quickAssignOptionList");
@@ -573,7 +572,7 @@ function hydrateEmployeeWorkData() {
 async function fetchWorkplaces() {
   const { data, error } = await supabase
     .from("workplaces")
-    .select("id, name")
+    .select("id, name, address, radius_m, is_active")
     .order("name", {
       ascending: true,
     });
@@ -1606,11 +1605,8 @@ function openQuickAssignModal(
   quickAssignType =
     assignType;
 
-  quickAssignEmployeeName.textContent =
-    `${employee.name || "직원"}님의 근무지를 선택해 주세요.`;
-
   quickAssignTitle.textContent =
-    "근무지 배정";
+    "지역 배정";
 
   renderWorkplaceAssignOptions(
     employee
@@ -1633,54 +1629,20 @@ function renderWorkplaceAssignOptions(
   const currentWorkplaceIds =
     getEmployeeWorkplaceIds(employee);
 
-  if (!workplaces.length) {
-    quickAssignOptionList.innerHTML = `
-      <p class="quick-assign-empty">
-        등록된 근무지가 없습니다.
-      </p>
-    `;
-
-    return;
-  }
-
-  quickAssignOptionList.innerHTML = `
-    <p class="quick-assign-guide">
-      여러 근무지를 동시에 선택할 수 있습니다.
-      모두 해제하면 미배정 상태가 됩니다.
-    </p>
-
-    ${workplaces
-      .map(
-        (workplace, index) => {
-          const workplaceId =
-            String(workplace.id);
-
-          const isChecked =
-            currentWorkplaceIds.includes(
-              workplaceId
-            );
-
-          return `
-            <div class="quick-assign-option">
-              <input
-                id="assignWorkplace${index}"
-                type="checkbox"
-                name="quickAssignWorkplace"
-                value="${escapeHtml(
-                  workplaceId
-                )}"
-                ${isChecked ? "checked" : ""}
-              />
-
-              <label for="assignWorkplace${index}">
-                ${escapeHtml(workplace.name)}
-              </label>
-            </div>
-          `;
-        }
-      )
-      .join("")}
-  `;
+  const visibleWorkplaces = workplaces.filter(w => w.is_active !== false || currentWorkplaceIds.includes(String(w.id)));
+  quickAssignOptionList.innerHTML = visibleWorkplaces.map((workplace, index) => {
+    const workplaceId = String(workplace.id);
+    return `<div class="quick-assign-option" data-workplace-id="${escapeHtml(workplaceId)}">
+      <input id="assignWorkplace${index}" type="checkbox" name="quickAssignWorkplace" value="${escapeHtml(workplaceId)}" ${currentWorkplaceIds.includes(workplaceId) ? "checked" : ""}>
+      <label for="assignWorkplace${index}">${escapeHtml(workplace.name)}</label>
+    </div>`;
+  }).join("");
+  mountRegionAssignment({
+    root: quickAssignOptionList, employee, workplaces: visibleWorkplaces,
+    originalIds: currentWorkplaceIds, rows: [...quickAssignOptionList.children],
+    shifts: workShifts, supabase,
+    onMissing: currentWorkplaceIds.some(id => !visibleWorkplaces.some(w => String(w.id) === id))
+  });
 }
 
 function closeQuickAssignModal() {
@@ -1711,6 +1673,7 @@ function closeQuickAssignModal() {
 /* 배정 저장 */
 
 async function saveQuickAssignmentSafely() {
+  if (quickAssignSaveBtn.disabled) return;
   if (
     !quickAssignEmployeeId ||
     !quickAssignType
@@ -1752,79 +1715,32 @@ async function saveQuickAssignmentSafely() {
           String(input.value)
       );
 
-    /*
-      기존에 설정된 시간대 정보를
-      근무지 저장 전에 보관합니다.
-    */
-    const previousAssignments =
-      workplaceAssignments.filter(
-        (assignment) =>
-          String(
-            assignment.user_id
-          ) ===
-          String(employee.id)
-      );
-
-    const { error } =
-      await supabase.rpc(
-        "admin_set_user_workplaces",
-        {
-          p_user_id:
-            employee.id,
-
-          p_workplace_ids:
-            workplaceIds,
-        }
-      );
-
-    if (error) {
-      throw error;
+    // The schedule RPC validates and saves the complete assignment in one transaction.
+    // Keep dates, weekdays and shifts of retained workplaces.
+    const { data: previousAssignments, error: readError } = await supabase
+      .from("workplace_users")
+      .select("workplace_id, start_date, end_date, days_of_week, work_shift_id")
+      .eq("user_id", employee.id);
+    if (readError) throw readError;
+    const previous = new Map((previousAssignments || []).map(item => [String(item.workplace_id), item]));
+    const originalIds = getEmployeeWorkplaceIds(employee);
+    if (previous.size !== originalIds.length || originalIds.some(id => !previous.has(id))) {
+      throw new Error("다른 화면에서 배정이 변경되었습니다. 창을 닫고 직원 목록을 새로고침해 주세요.");
     }
-
-    /*
-      계속 배정되어 있는 지역은
-      기존 시간대 설정을 다시 연결합니다.
-    */
-    for (
-      const assignment
-      of previousAssignments
-    ) {
-      const workplaceStillAssigned =
-        workplaceIds.includes(
-          String(
-            assignment.workplace_id
-          )
-        );
-
-      if (
-        !workplaceStillAssigned ||
-        assignment.work_shift_id ==
-          null
-      ) {
-        continue;
-      }
-
-      const {
-        error: restoreError,
-      } = await supabase
-        .from("workplace_users")
-        .update({
-          work_shift_id:
-            assignment.work_shift_id,
-        })
-        .eq(
-          "user_id",
-          employee.id
-        )
-        .eq(
-          "workplace_id",
-          assignment.workplace_id
-        );
-
-      if (restoreError) {
-        throw restoreError;
-      }
-    }
+    const assignments = workplaceIds.map(id => {
+      const saved = previous.get(id);
+      return {
+        workplace_id: Number(id),
+        start_date: saved?.start_date ?? null,
+        end_date: saved?.end_date ?? null,
+        days_of_week: saved?.days_of_week ?? [],
+        work_shift_id: saved?.work_shift_id ?? null
+      };
+    });
+    const { error } = await supabase.rpc("admin_set_user_workplace_schedules", {
+      p_user_id: employee.id, p_assignments: assignments
+    });
+    if (error) throw error;
 
     /*
       저장된 결과를 다시 조회합니다.
