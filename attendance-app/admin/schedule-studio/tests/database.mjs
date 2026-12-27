@@ -1,0 +1,13 @@
+import {PGlite} from '@electric-sql/pglite';
+import fs from 'node:fs/promises';import assert from 'node:assert/strict';import {DEFAULT_SHIFTS} from '../core.js';
+const db=new PGlite();
+await db.exec(`create role anon;create role authenticated;create schema auth;create function auth.uid() returns uuid language sql as $$ select 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid $$;create table users(id uuid primary key,status text);create table workplaces(id bigint primary key,is_active boolean);create function is_active_admin() returns boolean language sql as $$ select coalesce(current_setting('test.admin',true),'true')='true' $$;create function require_active_employee_session(text) returns uuid language sql as $$ select 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid $$;insert into users values('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','active');insert into workplaces values(1,true);`);
+await db.exec(await fs.readFile(new URL('../schema.sql',import.meta.url),'utf8'));
+const uid='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',profile={schemaVersion:1,shifts:DEFAULT_SHIFTS,days:{},rule:{mode:'cycle',from:'2026-12-30',to:null,anchor:'2026-12-30',sequence:['day','night','off'],place:'1'}};
+let res=await db.query('select admin_schedule_studio_save($1,$2,$3) as r',[uid,0,JSON.stringify(profile)]);assert.equal(res.rows[0].r.revision,1);
+res=await db.query('select get_my_schedule_studio_month($1,$2) as r',['token','2027-01-01']);assert.equal(res.rows[0].r[0].kind,'off');assert.equal(res.rows[0].r[1].label,'주간');
+await assert.rejects(db.query('select admin_schedule_studio_save($1,$2,$3)',[uid,0,JSON.stringify(profile)]),/SCHEDULE_STUDIO_CONFLICT/);
+const bad=structuredClone(profile);bad.days={'2027-01-02':{date:'2027-01-02',kind:'work',place:'1',label:'오류',start:'24:00',end:'06:00',nextDay:true}};await assert.rejects(db.query('select admin_schedule_studio_save($1,$2,$3)',[uid,1,JSON.stringify(bad)]),/SCHEDULE_TIME_INVALID/);
+const overlap=structuredClone(profile);overlap.days={'2026-12-31':{date:'2026-12-31',kind:'work',place:'1',label:'야간',start:'22:00',end:'06:00',nextDay:true},'2027-01-01':{date:'2027-01-01',kind:'work',place:'1',label:'이른근무',start:'05:00',end:'12:00',nextDay:false}};await assert.rejects(db.query('select admin_schedule_studio_save($1,$2,$3)',[uid,1,JSON.stringify(overlap)]),/SCHEDULE_OVERLAP/);
+await db.exec("set test.admin='false'");await assert.rejects(db.query('select admin_schedule_studio_load($1)',[uid]),/ADMIN_ONLY/);await db.exec("set test.admin='true'");
+res=await db.query('select count(*)::int as count from schedule_studio_history');assert.equal(res.rows[0].count,1);await db.close();console.log('DB schema + save/read + cross-year rule + conflict + bad time + overlap + admin access + atomic history: PASS');

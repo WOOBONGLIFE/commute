@@ -15,6 +15,9 @@ const workShiftTableBody =
     "workShiftTableBody"
   );
 
+const workShiftRotatingInput =
+  document.getElementById("workShiftRotatingInput");
+
 const totalShiftCount =
   document.getElementById(
     "totalShiftCount"
@@ -558,8 +561,10 @@ function resetWorkShiftForm() {
   workShiftBreakInput.value = "0";
   workShiftSortInput.value = "0";
   workShiftActiveInput.checked = true;
+  workShiftRotatingInput.checked = false;
 
   editingShiftId = null;
+  syncRotatingShiftFields();
 }
 
 
@@ -619,12 +624,16 @@ function openWorkShiftModal(
     workShiftActiveInput.checked =
       shift.is_active !== false;
 
+    workShiftRotatingInput.checked =
+      shift.is_rotating_shift === true;
+
     workShiftMemoInput.value =
       shift.memo || "";
   } else {
     workShiftModalTitle.textContent =
       "근무 시간대 등록";
   }
+  syncRotatingShiftFields();
 
   workShiftModal.classList.add(
     "open"
@@ -688,12 +697,14 @@ async function saveWorkShift(event) {
     return;
   }
 
-  if (!startTime || !endTime) {
-    alert(
-      "출근 시간과 퇴근 시간을 입력해 주세요."
-    );
+  if 
+    !workShiftRotatingInput.checked &&
+    (!startTime || !endTime) {
+      alert(
+        "출근 시간과 퇴근 시간을 입력해 주세요."
+      );
 
-    return;
+      return;
   }
 
   if (
@@ -744,10 +755,10 @@ async function saveWorkShift(event) {
     name,
 
     start_time:
-      startTime,
+      workShiftRotatingInput.checked ? null : startTime,
 
     end_time:
-      endTime,
+      workShiftRotatingInput.checked ? null : endTime,
 
     break_minutes:
       breakMinutes,
@@ -759,6 +770,9 @@ async function saveWorkShift(event) {
 
     is_active:
       workShiftActiveInput.checked,
+
+    is_rotating_shift:
+      workShiftRotatingInput.checked,
 
     memo:
       workShiftMemoInput.value
@@ -996,6 +1010,22 @@ shiftStatusFilter.addEventListener(
   renderWorkShiftTable
 );
 
+function syncRotatingShiftFields() {
+  const isRotating = workShiftRotatingInput.checked;
+
+  for (const input of [
+    workShiftStartInput,
+    workShiftEndInput,
+  ]) {
+    input.disabled = isRotating;
+    input.required = !isRotating;
+  }
+}
+
+workShiftRotatingInput.addEventListener(
+  "change",
+  syncRotatingShiftFields
+);
 
 async function initPage() {
   const admin =

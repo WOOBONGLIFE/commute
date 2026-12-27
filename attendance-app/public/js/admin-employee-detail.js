@@ -3718,3 +3718,2573 @@ async function init() {
 }
 
 init();
+
+/* =========================================================
+   직원 상세 — 월간 근무 일정
+   기존 admin-employee-detail.js 맨 아래에 추가
+========================================================= */
+
+(async function initEmployeeMonthlySchedule() {
+  const host = document.getElementById("employeeSchedule");
+
+  if (!host) return;
+
+  // 같은 화면에서 중복 실행 방지
+  if (host.dataset.scheduleInitialized === "true") return;
+  host.dataset.scheduleInitialized = "true";
+
+  const [
+    { default: scheduleDb },
+    { requireAdmin: requireScheduleAdmin },
+  ] = await Promise.all([
+    import("./supabase.js"),
+    import("./adminAuth.js"),
+  ]);
+
+  const employeeId =
+    new URLSearchParams(location.search).get("id");
+
+  const pad = (value) =>
+    String(value).padStart(2, "0");
+
+  const escapeHtml = (value) =>
+    String(value ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#039;");
+
+  function getTodayKey() {
+    return new Intl.DateTimeFormat("sv-SE", {
+      timeZone: "Asia/Seoul",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+  }
+
+  let currentMonth = getTodayKey().slice(0, 7);
+
+  let scheduleRows = [];
+  let workplaces = [];
+  let originalValues = new Map();
+  let selectedDates = new Set();
+
+  let busy = false;
+  let loaded = false;
+
+  /* -------------------------
+     날짜·변경 상태
+  ------------------------- */
+
+  function addDays(dateKey, count) {
+    const date = new Date(`${dateKey}T00:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + count);
+
+    return date.toISOString().slice(0, 10);
+  }
+
+  function koreaDateTime(value) {
+    if (!value) {
+      return {
+        date: "",
+        time: "",
+      };
+    }
+
+    const timestamp = Date.parse(value);
+
+    if (!Number.isFinite(timestamp)) {
+      throw new Error("저장된 일정의 날짜 형식이 올바르지 않습니다.");
+    }
+
+    const shifted = new Date(
+      timestamp + 9 * 60 * 60 * 1000
+    ).toISOString();
+
+    return {
+      date: shifted.slice(0, 10),
+      time: shifted.slice(11, 16),
+    };
+  }
+
+  function serializeRow(row) {
+    return JSON.stringify([
+      row.kind,
+      row.workplaceId,
+      row.label,
+      row.start,
+      row.end,
+      row.nextDay,
+      row.memo,
+    ]);
+  }
+
+  function getChangedRows() {
+    return scheduleRows.filter(
+      (row) =>
+        serializeRow(row) !==
+        originalValues.get(row.date)
+    );
+  }
+
+  function confirmDiscard() {
+    return (
+      getChangedRows().length === 0 ||
+      window.confirm(
+        "저장하지 않은 일정 변경을 취소할까요?"
+      )
+    );
+  }
+
+  function showMessage(text, isError = false) {
+    const element =
+      host.querySelector(".es-message");
+
+    if (!element) return;
+
+    element.textContent = text;
+    element.dataset.error = String(isError);
+  }
+
+  function setBusy(value) {
+    busy = value;
+
+    const fieldset =
+      host.querySelector("fieldset");
+
+    if (fieldset) {
+      fieldset.disabled = value;
+    }
+  }
+
+  /* -------------------------
+     선택 항목
+  ------------------------- */
+
+  function workplaceOptions(selectedId = "") {
+    return `
+      <option value="">근무지 선택</option>
+
+      ${workplaces.map((workplace) => `
+        <option
+          value="${escapeHtml(workplace.id)}"
+          ${
+            String(workplace.id) === String(selectedId)
+              ? "selected"
+              : ""
+          }
+        >
+          ${escapeHtml(workplace.name)}
+          ${
+            workplace.is_active === false
+              ? " (사용 중지)"
+              : ""
+          }
+        </option>
+      `).join("")}
+    `;
+  }
+
+  function kindOptions(selectedKind) {
+    const options = [
+      ["inherit", "개별 일정 없음"],
+      ["work", "근무"],
+      ["off", "휴무"],
+    ];
+
+    return options.map(([value, label]) => `
+      <option
+        value="${value}"
+        ${selectedKind === value ? "selected" : ""}
+      >
+        ${label}
+      </option>
+    `).join("");
+  }
+
+  /* -------------------------
+     화면 구성
+  ------------------------- */
+
+  function renderShell() {
+    host.innerHTML = `
+      <fieldset>
+        <div class="es-header">
+          <div>
+            <h2>월간 근무 일정</h2>
+
+            <p class="es-description">
+              날짜를 선택해 일괄 변경하거나,
+              아래 표에서 그달 전체 일정을 수정할 수 있습니다.
+            </p>
+          </div>
+
+          <div class="es-navigation">
+            <button type="button" data-action="prev">
+              ‹ 이전
+            </button>
+
+            <input
+              type="month"
+              data-month
+              aria-label="조회 월"
+              value="${currentMonth}"
+            />
+
+            <button type="button" data-action="next">
+              다음 ›
+            </button>
+          </div>
+        </div>
+
+        <section class="es-import" aria-label="일정표 이미지 읽기">
+          <div>
+            <h3>일정표 이미지 읽기</h3>
+            <p class="es-description">
+              이미지를 읽은 뒤 원본과 인식 내용을 비교해 주세요.
+              인식 결과는 아직 근무 일정에 반영되지 않습니다.
+            </p>
+          </div>
+
+          <div class="es-import-tools">
+            <label>
+              일정표 이미지
+              <input
+                type="file"
+                data-ocr-file
+                accept="image/jpeg,image/png,image/webp"
+              >
+            </label>
+
+            <button type="button" data-action="ocr-read">
+              이미지 글자 읽기
+            </button>
+
+            <button type="button" data-action="ocr-clear">
+              이미지·인식 내용 지우기
+            </button>
+          </div>
+
+          <p
+            class="es-description"
+            data-ocr-status
+            role="status"
+            aria-live="polite"
+          ></p>
+
+          <div class="es-import-preview" hidden>
+            <figure>
+              <img data-ocr-image alt="선택한 일정표 원본">
+              <figcaption>선택한 원본 이미지</figcaption>
+            </figure>
+
+            <label>
+              인식 내용 · 직접 수정 가능
+              <textarea
+                data-ocr-text
+                rows="12"
+                spellcheck="false"
+                placeholder="이미지에서 읽은 글자가 표시됩니다."
+              ></textarea>
+            </label>
+          </div>
+          <div data-ocr-review></div>
+        </section>
+
+        <div data-schedule-builder></div>
+        <div class="es-calendar-scroll">
+          <div class="es-calendar"></div>
+        </div>
+
+        <div class="es-bulk">
+          <button type="button" data-action="all">
+            전체 날짜 선택
+          </button>
+
+          <button type="button" data-action="none">
+            선택 해제
+          </button>
+
+          <strong data-selected-count>
+            0일 선택
+          </strong>
+
+          <label>
+            일정 구분
+            <select data-bulk="kind">
+              ${kindOptions("work")}
+            </select>
+          </label>
+
+          <label>
+            근무지
+            <select data-bulk="workplaceId">
+              ${workplaceOptions()}
+            </select>
+          </label>
+
+          <label>
+            근무명
+            <input
+              data-bulk="label"
+              maxlength="50"
+              placeholder="주간·오후·야간"
+            />
+          </label>
+
+          <label>
+            출근
+            <input
+              type="time"
+              data-bulk="start"
+            />
+          </label>
+
+          <label>
+            퇴근
+            <input
+              type="time"
+              data-bulk="end"
+            />
+          </label>
+
+          <label>
+            익일 퇴근
+            <input
+              type="checkbox"
+              data-bulk="nextDay"
+            />
+          </label>
+
+          <button type="button" data-action="bulk">
+            선택 날짜에 넣기
+          </button>
+        </div>
+
+        <p class="es-description">
+          ‘개별 일정 없음’은 휴무가 아닙니다.
+          저장된 개별 일정이 있으면 확정 저장 시 삭제합니다.
+          다음 날 퇴근하는 일정은 ‘익일’을 체크하세요.
+          선택 날짜 일괄 변경 시 메모는 유지됩니다.
+        </p>
+
+        <div class="es-table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>선택</th>
+                <th>날짜</th>
+                <th>구분</th>
+                <th>근무지</th>
+                <th>근무명</th>
+                <th>출근</th>
+                <th>퇴근</th>
+                <th>익일</th>
+                <th>메모</th>
+              </tr>
+            </thead>
+
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="es-actions">
+          <strong data-change-count>
+            변경 0일
+          </strong>
+
+          <div>
+            <button type="button" data-action="reload">
+              변경 취소·다시 불러오기
+            </button>
+
+            <button
+              type="button"
+              class="es-primary"
+              data-action="save"
+            >
+              변경 일정 확정 저장
+            </button>
+          </div>
+        </div>
+      </fieldset>
+
+      <p
+        class="es-message"
+        role="status"
+        aria-live="polite"
+      ></p>
+    `;
+
+    renderTable();
+    syncBulkFields();
+    mountScheduleBuilder();
+  }
+
+  function renderCalendar() {
+    const calendar =
+      host.querySelector(".es-calendar");
+
+    if (!calendar) return;
+
+    const firstWeekday = new Date(
+      `${currentMonth}-01T00:00:00Z`
+    ).getUTCDay();
+
+    calendar.innerHTML = `
+      ${["일", "월", "화", "수", "목", "금", "토"]
+        .map((day) => `
+          <div class="es-weekday">${day}</div>
+        `)
+        .join("")}
+
+      ${Array.from(
+        { length: firstWeekday },
+        () => '<div aria-hidden="true"></div>'
+      ).join("")}
+
+      ${scheduleRows.map((row) => {
+        const workplace = workplaces.find(
+          (item) =>
+            String(item.id) === row.workplaceId
+        );
+
+        const label =
+          row.kind === "off"
+            ? "휴무"
+            : row.kind === "work"
+              ? row.label || "근무"
+              : "개별 일정 없음";
+
+        const time =
+          row.kind === "work"
+            ? `${row.start || "--:--"} ~ ${
+                row.nextDay ? "익일 " : ""
+              }${row.end || "--:--"}`
+            : "";
+
+        const changed =
+          serializeRow(row) !==
+          originalValues.get(row.date);
+
+        return `
+          <button
+            type="button"
+            class="es-day"
+            data-date="${row.date}"
+            data-kind="${row.kind}"
+            aria-pressed="${selectedDates.has(row.date)}"
+            aria-label="${row.date} ${escapeHtml(label)} 선택"
+          >
+            <strong>
+              ${Number(row.date.slice(-2))}
+              ${changed ? " ·" : ""}
+            </strong>
+
+            <span>${escapeHtml(label)}</span>
+            <span>${escapeHtml(time)}</span>
+
+            <small>
+              ${escapeHtml(workplace?.name || "")}
+            </small>
+          </button>
+        `;
+      }).join("")}
+    `;
+
+    host.querySelector(
+      "[data-selected-count]"
+    ).textContent = `${selectedDates.size}일 선택`;
+
+    host.querySelector(
+      "[data-change-count]"
+    ).textContent =
+      `변경 ${getChangedRows().length}일`;
+  }
+
+  function renderTable() {
+    const tbody = host.querySelector("tbody");
+
+    if (!tbody) return;
+
+    tbody.innerHTML = scheduleRows.map((row) => {
+      const disabled =
+        row.kind !== "work" ? "disabled" : "";
+
+      return `
+        <tr data-row-date="${row.date}">
+          <td>
+            <input
+              type="checkbox"
+              data-select-date="${row.date}"
+              aria-label="${row.date} 선택"
+              ${selectedDates.has(row.date) ? "checked" : ""}
+            />
+          </td>
+
+          <td>${row.date.slice(5)}</td>
+
+          <td>
+            <select
+              data-field="kind"
+              aria-label="${row.date} 일정 구분"
+            >
+              ${kindOptions(row.kind)}
+            </select>
+          </td>
+
+          <td>
+            <select
+              data-field="workplaceId"
+              aria-label="${row.date} 근무지"
+              ${disabled}
+            >
+              ${workplaceOptions(row.workplaceId)}
+            </select>
+          </td>
+
+          <td>
+            <input
+              data-field="label"
+              aria-label="${row.date} 근무명"
+              value="${escapeHtml(row.label)}"
+              maxlength="50"
+              placeholder="주간·야간 등"
+              ${disabled}
+            />
+          </td>
+
+          <td>
+            <input
+              type="time"
+              data-field="start"
+              aria-label="${row.date} 출근 예정 시간"
+              value="${row.start}"
+              ${disabled}
+            />
+          </td>
+
+          <td>
+            <input
+              type="time"
+              data-field="end"
+              aria-label="${row.date} 퇴근 예정 시간"
+              value="${row.end}"
+              ${disabled}
+            />
+          </td>
+
+          <td>
+            <input
+              type="checkbox"
+              data-field="nextDay"
+              aria-label="${row.date} 다음 날 퇴근"
+              ${row.nextDay ? "checked" : ""}
+              ${disabled}
+            />
+          </td>
+
+          <td>
+            <input
+              data-field="memo"
+              aria-label="${row.date} 일정 메모"
+              value="${escapeHtml(row.memo)}"
+              maxlength="500"
+              ${
+                row.kind === "inherit"
+                  ? "disabled"
+                  : ""
+              }
+            />
+          </td>
+        </tr>
+      `;
+    }).join("");
+
+    renderCalendar();
+  }
+
+  function syncBulkFields() {
+    const kind = host.querySelector(
+      '[data-bulk="kind"]'
+    )?.value;
+
+    for (const field of [
+      "workplaceId",
+      "label",
+      "start",
+      "end",
+      "nextDay",
+    ]) {
+      const input = host.querySelector(
+        `[data-bulk="${field}"]`
+      );
+
+      if (input) {
+        input.disabled = kind !== "work";
+      }
+    }
+  }
+
+  /* -------------------------
+     월간 일정 조회
+  ------------------------- */
+
+  async function loadMonth(nextMonth) {
+    if (!/^\d{4}-\d{2}$/.test(nextMonth)) {
+      showMessage("조회 월을 선택해 주세요.", true);
+      return;
+    }
+
+    setBusy(true);
+
+    try {
+      const [year, monthNumber] =
+        nextMonth.split("-").map(Number);
+
+      if (
+        year < 1900 ||
+        year > 9998 ||
+        monthNumber < 1 ||
+        monthNumber > 12
+      ) {
+        throw new Error("올바른 연월을 선택해 주세요.");
+      }
+
+      const days = new Date(
+        Date.UTC(year, monthNumber, 0)
+      ).getUTCDate();
+
+      const { data, error } = await scheduleDb
+        .from("employee_schedule_days")
+        .select("*")
+        .eq("user_id", employeeId)
+        .gte("work_date", `${nextMonth}-01`)
+        .lte(
+          "work_date",
+          `${nextMonth}-${pad(days)}`
+        )
+        .order("work_date");
+
+      if (error) throw error;
+
+      const savedByDate = new Map(
+        (data || []).map((item) => [
+          item.work_date,
+          item,
+        ])
+      );
+
+      const nextRows = Array.from(
+        { length: days },
+        (_, index) => {
+          const date =
+            `${nextMonth}-${pad(index + 1)}`;
+
+          const item = savedByDate.get(date);
+          const start =
+            koreaDateTime(item?.starts_at);
+          const end =
+            koreaDateTime(item?.ends_at);
+
+          if (
+            item?.day_type === "work" &&
+            end.date !== date &&
+            end.date !== addDays(date, 1)
+          ) {
+            throw new Error(
+              `${date}: 다음다음 날 이후까지 이어지는 일정이 있습니다. ` +
+              "현재 화면에서는 편집할 수 없으니 등록 내용을 확인해 주세요."
+            );
+          }
+
+          return {
+            date,
+            kind: item?.day_type || "inherit",
+
+            workplaceId:
+              item?.workplace_id == null
+                ? ""
+                : String(item.workplace_id),
+
+            label: item?.shift_label || "",
+            start: start.time,
+            end: end.time,
+
+            nextDay: Boolean(
+              end.date && end.date !== date
+            ),
+
+            memo: item?.memo || "",
+            revision: item?.revision || 0,
+          };
+        }
+      );
+
+      currentMonth = nextMonth;
+      scheduleRows = nextRows;
+      selectedDates = new Set();
+
+      originalValues = new Map(
+        scheduleRows.map((row) => [
+          row.date,
+          serializeRow(row),
+        ])
+      );
+
+      loaded = true;
+
+      renderShell();
+      showMessage("일정을 불러왔습니다.");
+    } catch (error) {
+      const monthInput =
+        host.querySelector("[data-month]");
+
+      if (monthInput) {
+        monthInput.value = currentMonth;
+      }
+
+      showMessage(
+        `일정을 불러오지 못했습니다.\n${error.message || ""}`,
+        true
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function moveMonth(offset) {
+    if (!confirmDiscard()) return;
+
+    const [year, monthNumber] =
+      currentMonth.split("-").map(Number);
+
+    const date = new Date(
+      Date.UTC(year, monthNumber - 1 + offset, 1)
+    );
+
+    await loadMonth(
+      `${date.getUTCFullYear()}-${pad(
+        date.getUTCMonth() + 1
+      )}`
+    );
+  }
+
+  /* -------------------------
+     일괄 변경
+  ------------------------- */
+
+  function applyBulk() {
+    if (!selectedDates.size) {
+      showMessage(
+        "변경할 날짜를 먼저 선택해 주세요.",
+        true
+      );
+      return;
+    }
+
+    const read = (field) =>
+      host.querySelector(
+        `[data-bulk="${field}"]`
+      ).value;
+
+    const kind = read("kind");
+
+    for (const row of scheduleRows) {
+      if (!selectedDates.has(row.date)) continue;
+
+      row.kind = kind;
+
+      if (kind === "work") {
+        row.workplaceId = read("workplaceId");
+        row.label = read("label");
+        row.start = read("start");
+        row.end = read("end");
+
+        row.nextDay = host.querySelector(
+          '[data-bulk="nextDay"]'
+        ).checked;
+      } else {
+        clearWorkFields(row);
+
+        if (kind === "inherit") {
+          row.memo = "";
+        }
+      }
+    }
+
+    renderTable();
+
+    showMessage(
+      "미리보기에 반영했습니다. 확정 저장을 눌러야 서버에 저장됩니다."
+    );
+  }
+
+  function clearWorkFields(row) {
+    row.workplaceId = "";
+    row.label = "";
+    row.start = "";
+    row.end = "";
+    row.nextDay = false;
+  }
+
+  /* -------------------------
+     저장 데이터 검증
+  ------------------------- */
+
+  function createPayload(row) {
+    const base = {
+      user_id: employeeId,
+      work_date: row.date,
+      expected_revision: row.revision,
+    };
+
+    if (row.kind === "inherit") {
+      return {
+        ...base,
+        action: "delete",
+      };
+    }
+
+    if (row.kind === "off") {
+      return {
+        ...base,
+        action: "save",
+        day_type: "off",
+        workplace_id: null,
+        shift_label: "휴무",
+        starts_at: null,
+        ends_at: null,
+        memo: row.memo.trim(),
+      };
+    }
+
+    const workplace = workplaces.find(
+      (item) =>
+        String(item.id) === row.workplaceId
+    );
+
+    if (
+      !workplace ||
+      workplace.is_active === false
+    ) {
+      throw new Error(
+        `${row.date}: 사용 중인 근무지를 선택해 주세요.`
+      );
+    }
+
+    if (!row.start || !row.end) {
+      throw new Error(
+        `${row.date}: 출근·퇴근 예정 시간을 입력해 주세요.`
+      );
+    }
+
+    const endDate = row.nextDay
+      ? addDays(row.date, 1)
+      : row.date;
+
+    const start = new Date(
+      `${row.date}T${row.start}:00+09:00`
+    );
+
+    const end = new Date(
+      `${endDate}T${row.end}:00+09:00`
+    );
+
+    if (
+      !Number.isFinite(start.getTime()) ||
+      !Number.isFinite(end.getTime()) ||
+      end <= start
+    ) {
+      throw new Error(
+        `${row.date}: 퇴근은 출근 이후여야 합니다. ` +
+        "다음 날 퇴근하는 야간 근무는 ‘익일’을 체크해 주세요."
+      );
+    }
+
+    return {
+      ...base,
+      action: "save",
+      day_type: "work",
+      workplace_id: Number(row.workplaceId),
+      shift_label: row.label.trim(),
+      starts_at: start.toISOString(),
+      ends_at: end.toISOString(),
+      memo: row.memo.trim(),
+    };
+  }
+
+  /* -------------------------
+     확정 저장
+  ------------------------- */
+
+  async function saveSchedules() {
+    const changed = getChangedRows();
+
+    if (!changed.length) {
+      showMessage("변경된 일정이 없습니다.");
+      return;
+    }
+
+    let payload;
+
+    try {
+      payload = changed.map(createPayload);
+    } catch (error) {
+      showMessage(error.message, true);
+      return;
+    }
+
+    const hasPast = changed.some(
+      (row) => row.date < getTodayKey()
+    );
+
+    const question =
+      `${changed.length}일의 변경 일정을 저장할까요?` +
+      (
+        hasPast
+          ? "\n과거 날짜가 포함되어 있습니다. 실제 출퇴근 시각은 변경되지 않습니다."
+          : ""
+      );
+
+    if (!window.confirm(question)) return;
+
+    setBusy(true);
+
+    try {
+      const { error } = await scheduleDb.rpc(
+        "admin_apply_schedule_days",
+        {
+          p_rows: payload,
+        }
+      );
+
+      if (error) throw error;
+
+      // 저장된 값과 화면 값을 일치시킵니다.
+      for (const row of changed) {
+        if (row.kind === "inherit") {
+          row.revision = 0;
+          row.memo = "";
+          clearWorkFields(row);
+        } else {
+          row.revision += 1;
+          row.memo = row.memo.trim();
+
+          if (row.kind === "off") {
+            clearWorkFields(row);
+            row.label = "휴무";
+          } else {
+            row.label = row.label.trim();
+          }
+        }
+
+        originalValues.set(
+          row.date,
+          serializeRow(row)
+        );
+      }
+
+      renderTable();
+
+      showMessage(
+        "변경 일정을 저장했습니다."
+      );
+    } catch (error) {
+      const detail = String(
+        error.message || ""
+      );
+
+      let text =
+        `저장하지 못했습니다.\n${detail}`;
+
+      if (
+        detail.includes(
+          "SCHEDULE_CHANGED_RELOAD_REQUIRED"
+        )
+      ) {
+        text =
+          "다른 관리자가 일정을 변경했습니다. " +
+          "현재 변경 내용을 확인한 뒤 다시 불러와 수정해 주세요.";
+      } else if (
+        detail.includes("EMPLOYEE_NOT_ACTIVE")
+      ) {
+        text =
+          "활성 상태인 직원의 일정만 저장할 수 있습니다.";
+      } else if (
+        detail.includes("ADMIN_ONLY")
+      ) {
+        text =
+          "관리자 로그인 상태와 권한을 확인해 주세요.";
+      } else if (
+        detail.includes("WORKPLACE_NOT_ACTIVE")
+      ) {
+        text =
+          "삭제되었거나 사용 중지된 근무지가 포함되어 있습니다.";
+      }
+
+      showMessage(text, true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /* -------------------------
+     입력 이벤트
+  ------------------------- */
+
+  function updateRowFromInput(input) {
+    const field = input.dataset.field;
+    const tr = input.closest("[data-row-date]");
+
+    if (!field || !tr) return;
+
+    const row = scheduleRows.find(
+      (item) =>
+        item.date === tr.dataset.rowDate
+    );
+
+    if (!row) return;
+
+    row[field] =
+      input.type === "checkbox"
+        ? input.checked
+        : input.value;
+
+    if (field === "kind") {
+      if (row.kind !== "work") {
+        clearWorkFields(row);
+
+        if (row.kind === "inherit") {
+          row.memo = "";
+        }
+      }
+
+      renderTable();
+    } else {
+      renderCalendar();
+    }
+  }
+
+  function setOcrStatus(message) {
+    const status =
+      host.querySelector("[data-ocr-status]");
+
+    if (status) {
+      status.textContent = message;
+    }
+  }
+
+  function clearScheduleOcr() {
+    const fileInput =
+      host.querySelector("[data-ocr-file]");
+
+    const image =
+      host.querySelector("[data-ocr-image]");
+
+    const text =
+      host.querySelector("[data-ocr-text]");
+
+    const preview =
+      host.querySelector(".es-import-preview");
+
+    if (fileInput) fileInput.value = "";
+    if (text) text.value = "";
+
+    if (image) {
+      image.removeAttribute("src");
+    }
+
+    if (preview) {
+      preview.hidden = true;
+    }
+
+    const review =
+      host.querySelector("[data-ocr-review]");
+
+    if (review) {
+      review.innerHTML = "";
+      review.onclick = null;
+      review.onchange = null;
+    }
+
+    setOcrStatus("");
+  }
+
+  async function readScheduleImage() {
+    const fileInput =
+      host.querySelector("[data-ocr-file]");
+
+    const file = fileInput?.files?.[0];
+
+    if (!file) {
+      setOcrStatus("먼저 일정표 이미지를 선택해 주세요.");
+      return;
+    }
+
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      setOcrStatus(
+        "JPG, PNG, WEBP 이미지만 사용할 수 있습니다."
+      );
+      return;
+    }
+
+    if (file.size > 15 * 1024 * 1024) {
+      setOcrStatus(
+        "15MB 이하의 이미지를 선택해 주세요."
+      );
+      return;
+    }
+
+    if (!window.Tesseract?.createWorker) {
+      setOcrStatus(
+        "OCR 실행 파일을 불러오지 못했습니다. 스크립트 경로를 확인해 주세요."
+      );
+      return;
+    }
+
+    const text =
+      host.querySelector("[data-ocr-text]");
+
+    if (
+      text.value.trim() &&
+      !confirm(
+        "현재 인식 내용을 새 이미지의 인식 결과로 바꿀까요?"
+      )
+    ) {
+      return;
+    }
+
+    const preview =
+      host.querySelector(".es-import-preview");
+
+    const image =
+      host.querySelector("[data-ocr-image]");
+
+    const assetBase = new URL(
+      "../vendor/tesseract/",
+      import.meta.url
+    );
+
+    let worker = null;
+    let imageUrl = null;
+
+    setBusy(true);
+    text.value = "";
+
+    const review =
+      host.querySelector("[data-ocr-review]");
+
+    if (review) {
+      review.innerHTML = "";
+      review.onclick = null;
+      review.onchange = null;
+    }
+
+    try {
+      imageUrl = URL.createObjectURL(file);
+
+      image.src = imageUrl;
+      preview.hidden = false;
+
+      setOcrStatus("이미지를 확인하고 있습니다.");
+
+      await image.decode();
+
+      /*
+        지나치게 큰 이미지는 브라우저 메모리 사용량이
+        커질 수 있으므로 인식 전에 제한합니다.
+      */
+      const pixelCount =
+        image.naturalWidth * image.naturalHeight;
+
+      if (pixelCount > 24000000) {
+        throw new Error(
+          "이미지 해상도가 너무 큽니다. 가로·세로 크기를 줄이거나 필요한 부분만 잘라 주세요."
+        );
+      }
+
+      setOcrStatus(
+        "글자 인식기를 준비하고 있습니다. 처음에는 시간이 걸릴 수 있습니다."
+      );
+
+      worker = await window.Tesseract.createWorker(
+        ["kor", "eng"],
+        1,
+        {
+          workerPath: new URL(
+            "worker.min.js",
+            assetBase
+          ).href,
+
+          corePath: new URL(
+            "core/",
+            assetBase
+          ).href,
+
+          langPath: new URL(
+            "lang/",
+            assetBase
+          ).href,
+
+          workerBlobURL: false,
+
+          logger(message) {
+            if (
+              message.status === "recognizing text"
+            ) {
+              const percent = Math.round(
+                (message.progress || 0) * 100
+              );
+
+              setOcrStatus(
+                `일정표 글자를 읽는 중입니다. ${percent}%`
+              );
+            }
+          },
+        }
+      );
+
+      const result = await worker.recognize(file);
+
+      text.value = result.data.text.trim();
+
+      if (!text.value) {
+        setOcrStatus(
+          "읽을 수 있는 글자를 찾지 못했습니다. 더 선명한 이미지를 선택해 주세요."
+        );
+        return;
+      }
+
+      renderScheduleOcrReview();
+
+      setOcrStatus(
+        "날짜별 검토 화면을 만들었습니다. 원본과 비교해 확인할 날짜를 선택해 주세요. 일정은 아직 저장되지 않았습니다."
+      );
+    } catch (error) {
+      console.error("일정표 OCR 오류:", error);
+
+      setOcrStatus(
+        error.message ||
+        "이미지를 읽지 못했습니다. 이미지와 OCR 파일 경로를 확인해 주세요."
+      );
+    } finally {
+      try {
+        if (worker) {
+          await worker.terminate();
+        }
+      } catch (error) {
+        console.warn("OCR 종료 오류:", error);
+      }
+
+      if (imageUrl) {
+        URL.revokeObjectURL(imageUrl);
+      }
+
+      setBusy(false);
+    }
+  }
+
+  function mountScheduleBuilder() {
+    const root =
+      host.querySelector("[data-schedule-builder]");
+
+    if (!root || !scheduleRows.length) return;
+
+    const firstDate = scheduleRows[0].date;
+    const lastDate =
+      scheduleRows[scheduleRows.length - 1].date;
+
+    /*
+      아래 시간은 입력 예시입니다.
+      관리자가 확인해야 생성할 수 있습니다.
+    */
+    const examples = [
+      ["day", "주간", "09:00", "18:00", false],
+      ["evening", "오후", "13:00", "21:00", false],
+      ["night", "야간", "22:00", "06:00", true],
+    ];
+
+    let sequence = [];
+
+    root.innerHTML = `
+      <section class="es-builder">
+        <h3>규칙으로 일정 만들기</h3>
+
+        <p class="es-description">
+          근무 규칙을 선택하면 현재 월의 일정이 채워집니다.
+          생성 후 달력에서 수정하고 확정 저장하세요.
+        </p>
+
+        <div class="es-builder-fields">
+          <label>
+            만드는 방법
+            <select data-rule-mode>
+              <option value="weekly">매주 같은 요일</option>
+              <option value="cycle">근무 순서 반복</option>
+            </select>
+          </label>
+
+          <label>
+            적용 시작일
+            <input
+              type="date"
+              data-rule-from
+              min="${firstDate}"
+              max="${lastDate}"
+              value="${firstDate}"
+            >
+          </label>
+
+          <label>
+            적용 종료일
+            <input
+              type="date"
+              data-rule-to
+              min="${firstDate}"
+              max="${lastDate}"
+              value="${lastDate}"
+            >
+          </label>
+
+          <label>
+            근무지
+            <select data-rule-place>
+              ${workplaceOptions()}
+            </select>
+          </label>
+        </div>
+
+        <details class="es-rule-times" open>
+          <summary>근무 이름과 시간 설정</summary>
+
+          <p class="es-description">
+            아래 시간은 예시입니다. 실제 근무시간으로 변경해 주세요.
+          </p>
+
+          <div class="es-table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>근무명</th>
+                  <th>출근</th>
+                  <th>퇴근</th>
+                  <th>익일 퇴근</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                ${examples.map(([key, name, start, end, next]) => `
+                  <tr data-rule-template="${key}">
+                    <td>
+                      <input
+                        data-template-name
+                        value="${name}"
+                        maxlength="50"
+                        aria-label="근무명"
+                      >
+                    </td>
+
+                    <td>
+                      <input
+                        type="time"
+                        data-template-start
+                        value="${start}"
+                        aria-label="출근 시간"
+                      >
+                    </td>
+
+                    <td>
+                      <input
+                        type="time"
+                        data-template-end
+                        value="${end}"
+                        aria-label="퇴근 시간"
+                      >
+                    </td>
+
+                    <td>
+                      <input
+                        type="checkbox"
+                        data-template-next
+                        aria-label="익일 퇴근"
+                        ${next ? "checked" : ""}
+                      >
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </details>
+
+        <div data-weekly-options>
+          <div class="es-builder-days">
+            ${["일", "월", "화", "수", "목", "금", "토"]
+              .map((name, day) => `
+                <label>
+                  <input
+                    type="checkbox"
+                    data-rule-weekday
+                    value="${day}"
+                    ${day >= 1 && day <= 5 ? "checked" : ""}
+                  >
+                  ${name}요일
+                </label>
+              `).join("")}
+          </div>
+
+          <div class="es-builder-fields">
+            <label>
+              선택한 요일의 근무
+              <select data-weekly-template>
+                <option value="day">주간</option>
+                <option value="evening">오후</option>
+                <option value="night">야간</option>
+              </select>
+            </label>
+
+            <label>
+              선택하지 않은 요일
+              <select data-weekly-other>
+                <option value="keep">기존 일정 유지</option>
+                <option value="off">휴무로 변경</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div data-cycle-options hidden>
+          <label class="es-builder-anchor">
+            반복의 첫째 날
+            <input
+              type="date"
+              data-cycle-anchor
+              value="${firstDate}"
+            >
+          </label>
+
+          <p class="es-description">
+            아래 버튼을 하루씩 순서대로 누르세요.
+            예: 주간 → 주간 → 야간 → 휴무.
+            이전 달부터 이어지는 반복은 실제 시작일을 입력하세요.
+          </p>
+
+          <div class="es-builder-sequence-tools">
+            <button type="button" data-sequence-add="day">주간 추가</button>
+            <button type="button" data-sequence-add="evening">오후 추가</button>
+            <button type="button" data-sequence-add="night">야간 추가</button>
+            <button type="button" data-sequence-add="off">휴무 추가</button>
+            <button type="button" data-sequence-clear>순서 비우기</button>
+          </div>
+
+          <div
+            class="es-builder-sequence"
+            data-sequence-list
+            aria-label="반복 순서"
+          ></div>
+        </div>
+
+        <label class="es-builder-confirm">
+          <input type="checkbox" data-rule-confirm>
+          근무지, 시간, 적용 기간과 반복 규칙을 확인했습니다.
+        </label>
+
+        <button
+          type="button"
+          class="es-primary"
+          data-rule-generate
+        >
+          월간 미리보기에 적용
+        </button>
+
+        <p
+          class="es-description"
+          data-rule-message
+          role="status"
+          aria-live="polite"
+        ></p>
+      </section>
+    `;
+
+    const get = (selector) =>
+      root.querySelector(selector);
+
+    function tell(message) {
+      get("[data-rule-message]").textContent = message;
+    }
+
+    function templateName(key) {
+      if (key === "off") return "휴무";
+
+      return root.querySelector(
+        `[data-rule-template="${key}"] [data-template-name]`
+      ).value.trim() || "이름 없는 근무";
+    }
+
+    function refreshNames() {
+      root.querySelectorAll("[data-sequence-add]")
+        .forEach((button) => {
+          button.textContent =
+            `${templateName(button.dataset.sequenceAdd)} 추가`;
+        });
+
+      Array.from(
+        get("[data-weekly-template]").options
+      ).forEach((option) => {
+        option.textContent = templateName(option.value);
+      });
+
+      get("[data-sequence-list]").innerHTML =
+        sequence.length
+          ? sequence.map((key, index) => `
+              <button
+                type="button"
+                data-sequence-remove="${index}"
+                title="누르면 이 날을 순서에서 제거합니다"
+              >
+                ${index + 1}일째
+                ${escapeHtml(templateName(key))} ×
+              </button>
+            `).join("")
+          : '<span>아직 반복 순서를 선택하지 않았습니다.</span>';
+    }
+
+    function dateNumber(value) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        throw new Error("날짜를 올바르게 입력해 주세요.");
+      }
+
+      const number = Date.parse(`${value}T00:00:00Z`);
+
+      if (
+        !Number.isFinite(number) ||
+        new Date(number).toISOString().slice(0, 10) !== value
+      ) {
+        throw new Error("존재하지 않는 날짜입니다.");
+      }
+
+      return number / 86400000;
+    }
+
+    function readTemplate(key, workplaceId) {
+      if (key === "off") {
+        return {
+          kind: "off",
+          workplaceId: "",
+          label: "휴무",
+          start: "",
+          end: "",
+          nextDay: false,
+        };
+      }
+
+      const row = root.querySelector(
+        `[data-rule-template="${key}"]`
+      );
+
+      const label =
+        row.querySelector("[data-template-name]").value.trim();
+
+      const start =
+        row.querySelector("[data-template-start]").value;
+
+      const end =
+        row.querySelector("[data-template-end]").value;
+
+      const nextDay =
+        row.querySelector("[data-template-next]").checked;
+
+      if (!label || !start || !end) {
+        throw new Error(
+          "사용할 근무의 이름과 출퇴근 시간을 입력해 주세요."
+        );
+      }
+
+      if (
+        !/^\d{2}:\d{2}$/.test(start) ||
+        !/^\d{2}:\d{2}$/.test(end)
+      ) {
+        throw new Error("출퇴근 시간 형식을 확인해 주세요.");
+      }
+
+      const minutes = (time) => {
+        const [hour, minute] = time.split(":").map(Number);
+
+        if (hour > 23 || minute > 59) {
+          throw new Error("출퇴근 시간 범위를 확인해 주세요.");
+        }
+
+        return hour * 60 + minute;
+      };
+
+      const duration =
+        minutes(end) + (nextDay ? 1440 : 0) - minutes(start);
+
+      if (duration <= 0 || duration > 1440) {
+        throw new Error(
+          `${label}: 퇴근은 출근 이후여야 하고, 근무 구간은 24시간 이내여야 합니다. 익일 설정을 확인해 주세요.`
+        );
+      }
+
+      return {
+        kind: "work",
+        workplaceId,
+        label,
+        start,
+        end,
+        nextDay,
+      };
+    }
+
+    function generate() {
+      if (busy || !loaded) return;
+
+      try {
+        if (!get("[data-rule-confirm]").checked) {
+          throw new Error(
+            "설정 내용을 확인한 뒤 확인란을 체크해 주세요."
+          );
+        }
+
+        const from = get("[data-rule-from]").value;
+        const to = get("[data-rule-to]").value;
+
+        const fromNumber = dateNumber(from);
+        const toNumber = dateNumber(to);
+
+        if (
+          fromNumber > toNumber ||
+          from < firstDate ||
+          to > lastDate
+        ) {
+          throw new Error(
+            "적용 기간은 현재 표시된 월 안에서 선택해 주세요."
+          );
+        }
+
+        const mode = get("[data-rule-mode]").value;
+        const workplaceId = get("[data-rule-place]").value;
+
+        const weekdays = new Set(
+          Array.from(
+            root.querySelectorAll("[data-rule-weekday]:checked"),
+            (input) => Number(input.value)
+          )
+        );
+
+        let anchorNumber = 0;
+
+        if (mode === "cycle") {
+          if (!sequence.length) {
+            throw new Error("반복할 근무 순서를 추가해 주세요.");
+          }
+
+          anchorNumber = dateNumber(
+            get("[data-cycle-anchor]").value
+          );
+
+          if (anchorNumber > fromNumber) {
+            throw new Error(
+              "반복의 첫째 날은 적용 시작일보다 늦을 수 없습니다."
+            );
+          }
+        } else if (!weekdays.size) {
+          throw new Error("근무할 요일을 선택해 주세요.");
+        }
+
+        const candidates = [];
+
+        for (const row of scheduleRows) {
+          if (row.date < from || row.date > to) continue;
+
+          let key;
+
+          if (mode === "cycle") {
+            const offset = dateNumber(row.date) - anchorNumber;
+            key = sequence[offset % sequence.length];
+          } else {
+            const weekday = new Date(
+              `${row.date}T00:00:00Z`
+            ).getUTCDay();
+
+            if (weekdays.has(weekday)) {
+              key = get("[data-weekly-template]").value;
+            } else if (get("[data-weekly-other]").value === "off") {
+              key = "off";
+            } else {
+              continue;
+            }
+          }
+
+          candidates.push({
+            ...row,
+            ...readTemplate(key, workplaceId),
+          });
+        }
+
+        if (!candidates.length) {
+          throw new Error("선택한 기간에 적용할 날짜가 없습니다.");
+        }
+
+        if (candidates.some((row) => row.kind === "work")) {
+          const place = workplaces.find(
+            (item) => String(item.id) === workplaceId
+          );
+
+          if (!place || place.is_active === false) {
+            throw new Error("사용 가능한 근무지를 선택해 주세요.");
+          }
+        }
+
+        const proposed = new Map(
+          candidates.map((row) => [row.date, row])
+        );
+
+        const changes = candidates.filter((row) => {
+          const current = scheduleRows.find(
+            (item) => item.date === row.date
+          );
+
+          return serializeRow(current) !== serializeRow(row);
+        });
+
+        if (!changes.length) {
+          tell("현재 일정과 같아서 변경할 내용이 없습니다.");
+          return;
+        }
+
+        const replaces = changes.filter((row) => {
+          const current = scheduleRows.find(
+            (item) => item.date === row.date
+          );
+
+          return current.kind !== "inherit";
+        }).length;
+
+        const hasPast = changes.some(
+          (row) => row.date < getTodayKey()
+        );
+
+        const message = [
+          `${changes.length}일의 미리보기를 변경합니다.`,
+          `이미 근무·휴무가 입력된 날짜 중 변경: ${replaces}일`,
+          hasPast ? "과거 날짜도 포함되어 있습니다." : "",
+          "메모는 유지하며, 아직 서버에 저장하지 않습니다.",
+          "적용할까요?",
+        ].filter(Boolean).join("\n");
+
+        if (!confirm(message)) return;
+
+        scheduleRows = scheduleRows.map(
+          (row) => proposed.get(row.date) || row
+        );
+
+        selectedDates = new Set(
+          changes.map((row) => row.date)
+        );
+
+        renderTable();
+
+        tell(
+          `${changes.length}일을 미리보기에 적용했습니다. 달력에서 수정한 뒤 ‘변경 일정 확정 저장’을 눌러 주세요.`
+        );
+
+        showMessage(
+          "규칙으로 생성한 일정은 아직 저장되지 않았습니다."
+        );
+      } catch (error) {
+        tell(error.message || "일정을 만들지 못했습니다.");
+      }
+    }
+
+    root.addEventListener("input", (event) => {
+      if (event.target.matches("[data-template-name]")) {
+        refreshNames();
+      }
+
+      if (!event.target.matches("[data-rule-confirm]")) {
+        get("[data-rule-confirm]").checked = false;
+      }
+    });
+
+    root.addEventListener("change", (event) => {
+      if (!event.target.matches("[data-rule-confirm]")) {
+        get("[data-rule-confirm]").checked = false;
+      }
+
+      if (event.target.matches("[data-rule-mode]")) {
+        const cycle = event.target.value === "cycle";
+
+        get("[data-weekly-options]").hidden = cycle;
+        get("[data-cycle-options]").hidden = !cycle;
+      }
+    });
+
+    root.addEventListener("click", (event) => {
+      if (busy) return;
+
+      const button = event.target.closest("button");
+      if (!button || !root.contains(button)) return;
+
+      if (button.hasAttribute("data-sequence-add")) {
+        if (sequence.length >= 62) {
+          tell("반복 순서는 최대 62일까지 설정할 수 있습니다.");
+          return;
+        }
+
+        sequence.push(button.dataset.sequenceAdd);
+      } else if (button.hasAttribute("data-sequence-remove")) {
+        sequence.splice(
+          Number(button.dataset.sequenceRemove),
+          1
+        );
+      } else if (button.hasAttribute("data-sequence-clear")) {
+        sequence = [];
+      } else if (button.hasAttribute("data-rule-generate")) {
+        generate();
+        return;
+      } else {
+        return;
+      }
+
+      get("[data-rule-confirm]").checked = false;
+      refreshNames();
+    });
+
+    refreshNames();
+  }
+  
+  function renderScheduleOcrReview() {
+    const root =
+      host.querySelector("[data-ocr-review]");
+
+    const text =
+      host.querySelector("[data-ocr-text]")?.value || "";
+
+    if (!root || !loaded) return;
+
+    /*
+      OCR은 후보만 만듭니다.
+      원본에 없는 날짜나 잘못 읽힌 날짜를 추측해서
+      근무·휴무로 확정하지 않습니다.
+    */
+    const found = new Map();
+    let ignoredLineCount = 0;
+
+    const lines = text
+      .normalize("NFKC")
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+
+    function validDate(year, month, day) {
+      const key =
+        `${year}-${String(month).padStart(2, "0")}-` +
+        String(day).padStart(2, "0");
+
+      const parsed = new Date(`${key}T00:00:00Z`);
+
+      if (
+        !Number.isFinite(parsed.getTime()) ||
+        parsed.toISOString().slice(0, 10) !== key
+      ) {
+        return null;
+      }
+
+      return key;
+    }
+
+    function extractTimes(line) {
+      /*
+        09:00, 18.00, 0900 형태만 후보로 읽습니다.
+        09100 같은 다섯 자리 숫자는 임의 복원하지 않습니다.
+      */
+      const matches = Array.from(
+        line.matchAll(
+          /(?<!\d)([01]\d|2[0-3])[:. ]?([0-5]\d)(?!\d)/g
+        )
+      );
+
+      return matches.map(
+        (match) => `${match[1]}:${match[2]}`
+      );
+    }
+
+    for (const line of lines) {
+      /*
+        표의 한 행처럼 날짜로 시작하는 줄만 처리합니다.
+        제목, 시험 기간, 설명 문장은 일정으로 가져오지 않습니다.
+      */
+      const match = line.match(
+        /^[\s_|ㅣ.“"'「]*(\d{4})[-./](\d{1,2})[-./](\d{1,2})(?!\d)(.*)$/
+      );
+
+      if (!match) {
+        if (/\d/.test(line)) ignoredLineCount += 1;
+        continue;
+      }
+
+      const date = validDate(
+        Number(match[1]),
+        Number(match[2]),
+        Number(match[3])
+      );
+
+      if (!date || !date.startsWith(`${currentMonth}-`)) {
+        ignoredLineCount += 1;
+        continue;
+      }
+
+      const body = match[4];
+      const times = extractTimes(body);
+
+      let suggestion = "keep";
+      let note = "근무 구분을 확인해 주세요.";
+      let detected = null;
+
+      const isOff = /휴무|비번/.test(body);
+      const hasWorkWord = /주간|오후|야간|근무/.test(body);
+
+      if (isOff && !hasWorkWord && times.length === 0) {
+        suggestion = "off";
+        note = "휴무로 읽었습니다. 원본 확인이 필요합니다.";
+      } else if (!isOff && times.length === 2) {
+        const [start, end] = times;
+        const nextDay = /익일|다음\s*날/.test(body);
+
+        /*
+          퇴근 시간이 더 이르다는 이유만으로
+          익일 퇴근을 자동 확정하지 않습니다.
+        */
+        if (nextDay || end > start) {
+          suggestion = "detected";
+
+          detected = {
+            kind: "work",
+            label:
+              /야간/.test(body) ? "야간" :
+              /오후/.test(body) ? "오후" :
+              /주간/.test(body) ? "주간" : "근무",
+            start,
+            end,
+            nextDay,
+          };
+
+          note =
+            `${start} → ${nextDay ? "익일 " : ""}${end}` +
+            "로 읽었습니다. 정확한 시간인지 확인해 주세요.";
+        } else {
+          note =
+            "퇴근 시간 또는 익일 여부가 불명확합니다. 근무를 직접 선택해 주세요.";
+        }
+      } else if (isOff && (hasWorkWord || times.length)) {
+        note =
+          "휴무와 근무 정보가 함께 읽혔습니다. 직접 선택해 주세요.";
+      } else {
+        note =
+          "시간을 정확히 읽지 못했습니다. 설정된 근무를 선택해 주세요.";
+      }
+
+      if (found.has(date)) {
+        const previous = found.get(date);
+
+        found.set(date, {
+          suggestion: "keep",
+          detected: null,
+          note:
+            "같은 날짜가 여러 번 읽혔습니다. 원본에서 해당 직원의 일정을 확인해 주세요.",
+          source: `${previous.source}\n${line}`,
+        });
+      } else {
+        found.set(date, {
+          suggestion,
+          detected,
+          note,
+          source: line,
+        });
+      }
+    }
+
+    const templateLabels = {
+      day: "주간",
+      evening: "오후",
+      night: "야간",
+    };
+
+    for (const key of Object.keys(templateLabels)) {
+      const name = host.querySelector(
+        `[data-rule-template="${key}"] [data-template-name]`
+      )?.value.trim();
+
+      if (name) templateLabels[key] = name;
+    }
+
+    root.innerHTML = `
+      <section class="es-ocr-review">
+        <h3>이미지 일정 확인</h3>
+
+        <p class="es-description">
+          현재 직원 상세 페이지의 직원에게 적용합니다.
+          이미지의 직원과 일치하는지 먼저 확인해 주세요.
+        </p>
+
+        <p class="es-description">
+          날짜를 찾은 항목: ${found.size}일.
+          날짜로 해석하지 않은 숫자 포함 줄: ${ignoredLineCount}개.
+          해석하지 않은 줄에는 제목이나 설명도 포함될 수 있습니다.
+        </p>
+
+        <label class="es-ocr-place">
+          적용할 근무지
+          <select data-ocr-place>
+            ${workplaceOptions()}
+          </select>
+        </label>
+
+        <p class="es-description">
+          설정 근무를 선택하면 위 ‘근무 이름과 시간 설정’의 값을 사용합니다.
+          ‘기존 일정 유지’는 해당 날짜를 변경하지 않습니다.
+        </p>
+
+        <div class="es-table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>확인</th>
+                <th>날짜</th>
+                <th>적용할 일정</th>
+                <th>확인할 내용</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              ${scheduleRows.map((row) => {
+                const item = found.get(row.date);
+                const choice = item?.suggestion || "keep";
+
+                const options = [
+                  ["keep", "기존 일정 유지"],
+                  ["off", "휴무"],
+                  ["day", `설정 근무: ${templateLabels.day}`],
+                  ["evening", `설정 근무: ${templateLabels.evening}`],
+                  ["night", `설정 근무: ${templateLabels.night}`],
+                ];
+
+                if (item?.detected) {
+                  options.push([
+                    "detected",
+                    `읽힌 시간: ${item.detected.start} → ${
+                      item.detected.nextDay ? "익일 " : ""
+                    }${item.detected.end}`,
+                  ]);
+                }
+
+                return `
+                  <tr
+                    data-ocr-date="${row.date}"
+                    class="${item ? "" : "es-ocr-unread"}"
+                  >
+                    <td>
+                      <input
+                        type="checkbox"
+                        data-ocr-checked
+                        aria-label="${row.date} 원본 확인 완료"
+                      >
+                    </td>
+
+                    <td>${row.date.slice(5)}</td>
+
+                    <td>
+                      <select data-ocr-choice>
+                        ${options.map(([value, label]) => `
+                          <option
+                            value="${value}"
+                            ${value === choice ? "selected" : ""}
+                          >
+                            ${escapeHtml(label)}
+                          </option>
+                        `).join("")}
+                      </select>
+                    </td>
+
+                    <td>
+                      <span>
+                        ${escapeHtml(
+                          item?.note ||
+                          "이 날짜를 읽지 못했거나 이미지에 없습니다. 기존 일정을 유지합니다."
+                        )}
+                      </span>
+
+                      ${item ? `
+                        <details>
+                          <summary>읽힌 원문 확인</summary>
+                          <pre>${escapeHtml(item.source)}</pre>
+                        </details>
+                      ` : ""}
+                    </td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+
+        <label class="es-builder-confirm">
+          <input type="checkbox" data-ocr-owner-confirm>
+          현재 직원과 근무지를 확인했습니다.
+        </label>
+
+        <button
+          type="button"
+          class="es-primary"
+          data-ocr-apply
+        >
+          확인한 날짜를 월간 미리보기에 적용
+        </button>
+
+        <p
+          class="es-description"
+          data-ocr-review-message
+          role="status"
+        ></p>
+      </section>
+    `;
+
+    const message = root.querySelector(
+      "[data-ocr-review-message]"
+    );
+
+    function readChosenWork(key) {
+      const template = host.querySelector(
+        `[data-rule-template="${key}"]`
+      );
+
+      if (!template) {
+        throw new Error(
+          "위쪽의 규칙으로 일정 만들기 영역을 먼저 확인해 주세요."
+        );
+      }
+
+      return {
+        kind: "work",
+
+        label:
+          template.querySelector(
+            "[data-template-name]"
+          ).value.trim(),
+
+        start:
+          template.querySelector(
+            "[data-template-start]"
+          ).value,
+
+        end:
+          template.querySelector(
+            "[data-template-end]"
+          ).value,
+
+        nextDay:
+          template.querySelector(
+            "[data-template-next]"
+          ).checked,
+      };
+    }
+
+    /*
+      다시 인식해 화면을 재생성해도
+      이벤트가 중복 등록되지 않도록 속성에 할당합니다.
+    */
+    root.onchange = (event) => {
+      if (event.target.matches("[data-ocr-choice]")) {
+        event.target.closest("tr")
+          .querySelector("[data-ocr-checked]").checked = false;
+      }
+
+      if (event.target.matches("[data-ocr-place]")) {
+        root.querySelector(
+          "[data-ocr-owner-confirm]"
+        ).checked = false;
+      }
+    };
+
+    root.onclick = (event) => {
+      const button = event.target.closest("[data-ocr-apply]");
+      if (!button || busy || !loaded) return;
+
+      try {
+        if (!root.querySelector(
+          "[data-ocr-owner-confirm]"
+        ).checked) {
+          throw new Error(
+            "현재 직원과 근무지를 확인한 뒤 확인란을 체크해 주세요."
+          );
+        }
+
+        const workplaceId = root.querySelector(
+          "[data-ocr-place]"
+        ).value;
+
+        const changes = [];
+
+        for (const tr of root.querySelectorAll("[data-ocr-date]")) {
+          if (!tr.querySelector("[data-ocr-checked]").checked) {
+            continue;
+          }
+
+          const date = tr.dataset.ocrDate;
+
+          const choice = tr.querySelector(
+            "[data-ocr-choice]"
+          ).value;
+
+          if (choice === "keep") continue;
+
+          const existing = scheduleRows.find(
+            (row) => row.date === date
+          );
+
+          if (!existing) {
+            throw new Error("조회 월이 변경되었습니다. 다시 인식해 주세요.");
+          }
+
+          let candidate;
+
+          if (choice === "off") {
+            candidate = {
+              ...existing,
+              kind: "off",
+              workplaceId: "",
+              label: "휴무",
+              start: "",
+              end: "",
+              nextDay: false,
+            };
+          } else {
+            const work = choice === "detected"
+              ? found.get(date)?.detected
+              : readChosenWork(choice);
+
+            if (!work) {
+              throw new Error(`${date}: 근무를 다시 선택해 주세요.`);
+            }
+
+            candidate = {
+              ...existing,
+              ...work,
+              workplaceId,
+            };
+
+            const place = workplaces.find(
+              (item) => String(item.id) === workplaceId
+            );
+
+            if (!place || place.is_active === false) {
+              throw new Error("사용 가능한 근무지를 선택해 주세요.");
+            }
+
+            if (
+              !candidate.label ||
+              !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(candidate.start) ||
+              !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(candidate.end)
+            ) {
+              throw new Error(`${date}: 근무 이름과 시간을 확인해 주세요.`);
+            }
+
+            const toMinutes = (value) => {
+              const [h, m] = value.split(":").map(Number);
+              return h * 60 + m;
+            };
+
+            const duration =
+              toMinutes(candidate.end) +
+              (candidate.nextDay ? 1440 : 0) -
+              toMinutes(candidate.start);
+
+            if (duration <= 0 || duration > 1440) {
+              throw new Error(
+                `${date}: 퇴근 시간과 익일 여부를 확인해 주세요. 근무 구간은 24시간 이내여야 합니다.`
+              );
+            }
+          }
+
+          if (serializeRow(existing) !== serializeRow(candidate)) {
+            changes.push(candidate);
+          }
+        }
+
+        if (!changes.length) {
+          throw new Error(
+            "변경할 일정이 없습니다. 적용할 일정을 선택하고 해당 날짜의 확인란을 체크해 주세요."
+          );
+        }
+
+        const hasPast = changes.some(
+          (row) => row.date < getTodayKey()
+        );
+
+        if (!confirm([
+          `${changes.length}일의 현재 미리보기를 변경합니다.`,
+          hasPast ? "과거 날짜가 포함되어 있습니다." : "",
+          "체크하지 않은 날짜와 기존 메모는 유지합니다.",
+          "아직 서버에 저장하지 않습니다. 적용할까요?",
+        ].filter(Boolean).join("\n"))) {
+          return;
+        }
+
+        const changesByDate = new Map(
+          changes.map((row) => [row.date, row])
+        );
+
+        scheduleRows = scheduleRows.map(
+          (row) => changesByDate.get(row.date) || row
+        );
+
+        selectedDates = new Set(
+          changes.map((row) => row.date)
+        );
+
+        renderTable();
+
+        message.textContent =
+          `${changes.length}일을 미리보기에 적용했습니다. ` +
+          "달력에서 최종 확인 후 ‘변경 일정 확정 저장’을 눌러 주세요.";
+
+        showMessage(
+          "이미지에서 가져온 일정은 아직 저장되지 않았습니다."
+        );
+      } catch (error) {
+        message.textContent =
+          error.message || "일정을 적용하지 못했습니다.";
+      }
+    };
+  }
+
+  function bindEvents() {
+    host.addEventListener("click", async (event) => {
+      if (busy) return;
+
+      const dayButton =
+        event.target.closest("[data-date]");
+
+      if (dayButton && loaded) {
+        const date = dayButton.dataset.date;
+
+        if (selectedDates.has(date)) {
+          selectedDates.delete(date);
+        } else {
+          selectedDates.add(date);
+        }
+
+        renderTable();
+        return;
+      }
+
+      const button =
+        event.target.closest("[data-action]");
+
+      if (!button) return;
+
+      const action = button.dataset.action;
+
+      if (action === "prev") {
+        await moveMonth(-1);
+        return;
+      }
+
+      if (action === "next") {
+        await moveMonth(1);
+        return;
+      }
+
+      if (action === "reload") {
+        if (confirmDiscard()) {
+          await loadMonth(currentMonth);
+        }
+        return;
+      }
+
+      if (action === "ocr-read") {
+        await readScheduleImage();
+        return;
+      }
+
+      if (action === "ocr-clear") {
+        const text =
+          host.querySelector("[data-ocr-text]");
+
+        if (
+          text?.value.trim() &&
+          !confirm("이미지와 인식 내용을 지울까요?")
+        ) {
+          return;
+        }
+
+        clearScheduleOcr();
+        return;
+      }
+
+      if (!loaded) return;
+
+      if (action === "all") {
+        selectedDates = new Set(
+          scheduleRows.map((row) => row.date)
+        );
+
+        renderTable();
+      }
+
+      if (action === "none") {
+        selectedDates.clear();
+        renderTable();
+      }
+
+      if (action === "bulk") {
+        applyBulk();
+      }
+
+      if (action === "save") {
+        await saveSchedules();
+      }
+    });
+
+    // 타이핑 중인 변경도 즉시 추적합니다.
+    host.addEventListener("input", (event) => {
+      if (busy || !loaded) return;
+
+      const input = event.target;
+
+      if (
+        input.matches(
+          'input[data-field]:not([type="checkbox"])'
+        )
+      ) {
+        updateRowFromInput(input);
+      }
+    });
+
+    host.addEventListener("change", async (event) => {
+      if (busy) return;
+
+      const input = event.target;
+
+      if (input.matches("[data-month]")) {
+        const nextMonth = input.value;
+
+        if (!nextMonth || !confirmDiscard()) {
+          input.value = currentMonth;
+          return;
+        }
+
+        await loadMonth(nextMonth);
+        return;
+      }
+
+      if (input.matches('[data-bulk="kind"]')) {
+        syncBulkFields();
+        return;
+      }
+
+      if (!loaded) return;
+
+      if (input.matches("[data-select-date]")) {
+        const date = input.dataset.selectDate;
+
+        if (input.checked) {
+          selectedDates.add(date);
+        } else {
+          selectedDates.delete(date);
+        }
+
+        renderCalendar();
+        return;
+      }
+
+      if (input.matches("[data-field]")) {
+        updateRowFromInput(input);
+      }
+    });
+
+    window.addEventListener(
+      "beforeunload",
+      (event) => {
+        if (!getChangedRows().length) return;
+
+        event.preventDefault();
+        event.returnValue = "";
+      }
+    );
+  }
+
+  /* -------------------------
+     초기 실행
+  ------------------------- */
+
+  try {
+    const admin =
+      await requireScheduleAdmin();
+
+    if (!admin) return;
+
+    if (!employeeId) {
+      throw new Error(
+        "직원 ID가 없습니다. 직원 목록에서 다시 열어 주세요."
+      );
+    }
+
+    const [
+      employeeResult,
+      workplaceResult,
+    ] = await Promise.all([
+      scheduleDb
+        .from("users")
+        .select("id, name, status")
+        .eq("id", employeeId)
+        .single(),
+
+      scheduleDb
+        .from("workplaces")
+        .select("id, name, is_active")
+        .order("name"),
+    ]);
+
+    if (employeeResult.error) {
+      throw employeeResult.error;
+    }
+
+    if (workplaceResult.error) {
+      throw workplaceResult.error;
+    }
+
+    workplaces =
+      workplaceResult.data || [];
+
+    renderShell();
+    bindEvents();
+
+    await loadMonth(currentMonth);
+  } catch (error) {
+    host.textContent =
+      "근무 일정 화면을 열지 못했습니다. " +
+      (error.message || "");
+  }
+})().catch((error) => {
+  console.error("월간 일정 초기화 실패:", error);
+
+  const host =
+    document.getElementById("employeeSchedule");
+
+  if (host) {
+    host.textContent =
+      "근무 일정 화면을 불러오지 못했습니다. " +
+      "새로고침 후 다시 확인해 주세요.";
+  }
+});

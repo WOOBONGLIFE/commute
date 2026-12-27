@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="../public/css/common.css" />
   <link rel="stylesheet" href="../public/css/pc.css" />
   <link rel="stylesheet" href="../public/css/admin.css" />
-  <link rel="stylesheet" href="../public/css/admin-employee-detail.css?v=51" />
+  <link rel="stylesheet" href="../public/css/admin-employee-detail.css?v=52" />
 
 </head>
 
@@ -99,6 +99,14 @@
               <p style="color: #64748b; font-size: 13px;">배정된 지역 정보를 불러오는 중...</p>
             </div>
           </article>
+        </section>
+
+        <section
+          id="employeeSchedule"
+          class="employee-schedule"
+          aria-label="월간 근무 일정"
+        >
+          <p>근무 일정을 불러오는 중입니다.</p>
         </section>
 
         <section class="panel employee-attendance-panel">
@@ -570,6 +578,7 @@
 
   <script src="../public/js/common.js"></script>
   <script type="module" src="../public/js/pc.js"></script>
-  <script type="module" src="../public/js/admin-employee-detail.js?v=53"></script>
+  <script src="../public/vendor/tesseract/tesseract.min.js"></script>
+  <script type="module" src="../public/js/admin-employee-detail.js?v=54"></script>
 </body>
 </html>

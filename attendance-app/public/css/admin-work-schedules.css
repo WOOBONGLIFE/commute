@@ -936,3 +936,44 @@ body[data-admin-page="work-schedules"] {
     flex-basis: 30px;
   }
 }
+
+#workShiftModal .shift-modal-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  background: #fff;
+}
+
+#workShiftModal .shift-rotating-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+  color: #31577e;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#workShiftModal .shift-rotating-option input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  flex: 0 0 18px;
+  accent-color: #216fee;
+}
+
+#workShiftModal #workShiftStartInput:disabled,
+#workShiftModal #workShiftEndInput:disabled {
+  background: #eef1f5;
+  border-color: #dce2e9;
+  color: #929baa;
+  cursor: not-allowed;
+  opacity: 1;
+  box-shadow: none;
+}

@@ -217,6 +217,10 @@ function getErrorMessage(error) {
 
   const message = String(error?.message || "");
 
+  if (message.includes("PREVIOUS_SHIFT_STILL_WORKING")) {
+    return "이전 근무가 아직 진행 중입니다. 홈 화면을 다시 열어 퇴근 처리해 주세요.";
+  }
+
   if (message.includes("INVALID_SESSION")) {
     return "로그인 정보를 확인할 수 없습니다. 로그인 상태를 확인해 주세요.";
   }
@@ -389,9 +393,7 @@ async function checkOut() {
 
   todayAttendance = data?.[0] || null;
 
-  if (!todayAttendance?.check_out_time) {
-    await loadTodayAttendance();
-  }
+  await loadTodayAttendance();
 
   setLocationStatus(
     "퇴근 처리 시 근무지 범위 확인을 완료했습니다.",

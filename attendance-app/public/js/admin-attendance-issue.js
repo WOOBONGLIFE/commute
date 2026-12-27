@@ -4,6 +4,9 @@
 ========================= */
 
 import supabase from "./supabase.js";
+import {
+  getRotatingEmployeeIds,
+} from "./work-shift-mode.js";
 
 const todayDate = document.getElementById("todayDate");
 
@@ -284,8 +287,8 @@ async function fetchIssueData() {
     attendanceResult,
     leaveResult,
     assignmentResult,
-    actionResult,
     shiftResult,
+    actionResult,
   ] = await Promise.all([
     supabase
       .from("users")
@@ -317,7 +320,9 @@ async function fetchIssueData() {
           name
         )
       `)
-      .eq("work_date", todayStr),
+      .or(
+        `work_date.eq.${todayStr},and(work_date.lt.${todayStr},check_in_time.not.is.null,check_out_time.is.null)`
+      ),
 
     supabase
       .from("employee_daily_notes")
@@ -338,6 +343,10 @@ async function fetchIssueData() {
         workplaces (
           name,
           is_active
+        ),
+        work_shifts (
+          is_rotating_shift,
+          is_active
         )
       `),
 
@@ -352,7 +361,7 @@ async function fetchIssueData() {
       ),
 
     supabase.rpc(
-      "admin_get_attendance_location_error_texts",
+      "admin_get_attendance_issue_actions",
       {
         p_issue_date:
           todayStr,
@@ -425,6 +434,12 @@ async function fetchIssueData() {
 
   const allUsers =
     userResult.data || [];
+
+  const rotatingEmployeeIds =
+  getRotatingEmployeeIds(
+    assignmentResult.data,
+    todayStr
+  );
 
   const attendanceData =
     (attendanceResult.data || []).filter(
@@ -608,7 +623,8 @@ async function fetchIssueData() {
 
         return (
           isLate &&
-          !isAnnualLeave
+          !isAnnualLeave &&
+          !rotatingEmployeeIds.has(String(item.user_id))
         );
       })
       .map((item) => {
@@ -680,12 +696,9 @@ async function fetchIssueData() {
           String(user.id);
 
         return (
-          !checkedInUserIds.has(
-            userId
-          ) &&
-          !annualLeaveUserIds.has(
-            userId
-          )
+          !rotatingEmployeeIds.has(userId) &&
+          !checkedInUserIds.has(userId) &&
+          !annualLeaveUserIds.has(userId)
         );
       })
       .map((user) => ({

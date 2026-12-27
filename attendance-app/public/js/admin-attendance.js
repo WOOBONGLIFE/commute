@@ -2,6 +2,9 @@
    🔥 관리자 출퇴근관리 (Supabase 실시간 DB 연동 완료 버전)
 ========================================================= */
 import supabase from "./supabase.js";
+import {
+  getRotatingEmployeeIds,
+} from "./work-shift-mode.js";
 
 // DOM 요소 연결
 const todayDateElement = document.getElementById("todayDate");
@@ -199,7 +202,9 @@ async function fetchTodayAttendance() {
             name
           )
         `)
-        .eq("work_date", todayStr),
+        .or(
+          `work_date.eq.${todayStr},and(work_date.lt.${todayStr},check_in_time.not.is.null,check_out_time.is.null)`
+        ),
 
       supabase
         .from("employee_daily_notes")
@@ -217,10 +222,15 @@ async function fetchTodayAttendance() {
         .select(`
           user_id,
           workplace_id,
+          work_shift_id,
           start_date,
           end_date,
           workplaces (
             name,
+            is_active
+          ),
+          work_shifts (
+            is_rotating_shift,
             is_active
           )
         `),
@@ -250,6 +260,12 @@ async function fetchTodayAttendance() {
       
     const workplaceAssignments =
       assignmentResult.data || [];
+
+    const rotatingEmployeeIds =
+      getRotatingEmployeeIds(
+        workplaceAssignments,
+        todayStr
+      );
 
     const assignedRegionMap =
       new Map();
@@ -475,12 +491,9 @@ async function fetchTodayAttendance() {
             String(user.id);
 
           return (
-            !checkedInUserIds.has(
-              userId
-            ) &&
-            !annualLeaveUserIds.has(
-              userId
-            )
+            !rotatingEmployeeIds.has(userId) &&
+            !checkedInUserIds.has(userId) &&
+            !annualLeaveUserIds.has(userId)
           );
         })
         .map((user) => ({

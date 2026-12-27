@@ -1,5 +1,8 @@
 import { applyAdminDesign, adminIcon } from "./admin-design.js";
 import supabase from "./supabase.js";
+import {
+  getRotatingEmployeeIds,
+} from "./work-shift-mode.js";
 
 import {
   requireAdmin,
@@ -1235,12 +1238,26 @@ function initOperationsDashboard() {
 
       supabase
         .from("workplace_users")
-        .select("user_id,workplace_id,start_date,end_date"),
+        .select(`
+          user_id,
+          workplace_id,
+          start_date,
+          end_date,
+          workplaces (
+            is_active
+          ),
+          work_shifts (
+            is_rotating_shift,
+            is_active
+          )
+        `),
 
       supabase
         .from("attendance")
         .select("user_id,workplace_id,check_in_time,check_out_time,status")
-        .eq("work_date", date),
+        .or(
+          `work_date.eq.${date},and(work_date.lt.${date},check_in_time.not.is.null,check_out_time.is.null)`
+        ),
 
       supabase
         .from("employee_daily_notes")
@@ -1284,6 +1301,13 @@ function initOperationsDashboard() {
     const names = new Map(users.map((u) => [String(u.id), u.name]));
     const leave = new Set((leaveResult.data || []).map((r) => String(r.user_id)));
     const records = attendanceResult.data || [];
+
+    const rotatingEmployeeIds =
+      getRotatingEmployeeIds(
+        assignmentResult.data,
+        date
+      );
+
     const assigned = new Map();
     const byEmployee = new Map();
 
@@ -1316,8 +1340,10 @@ function initOperationsDashboard() {
         );
         const record = history.find((r) => !r.check_out_time) || history[0];
 
-        let kind = "absent";
-        let label = "미출근";
+        const isRotating = rotatingEmployeeIds.has(id);
+
+        let kind = isRotating ? "unscheduled" : "absent";
+        let label = isRotating ? "삼교대·출근 전" : "미출근";
 
         if (leave.has(id)) {
           kind = "leave";
