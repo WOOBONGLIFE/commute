@@ -1,5 +1,5 @@
 const CACHE_NAME =
-  "employee-pwa-v62";
+  "employee-pwa-v63";
 
 const CACHE_PREFIX =
   "employee-pwa-";
@@ -39,7 +39,7 @@ const APP_SHELL = [
   "../public/js/mobile.js?v=44",
   "../public/js/my-submissions.js?v=38",
   "../public/js/login.js?v=37",
-  "../public/js/index.js?v=56",
+  "../public/js/index.js?v=58",
   "../public/js/request-menu.js?v=32",
   "../public/js/request.js?v=30",
   "../public/js/cleaning-checklist.js?v=30",

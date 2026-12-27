@@ -240,6 +240,11 @@ function getErrorMessage(error) {
     return "퇴근 처리할 출근 기록이 없습니다.";
   }
 
+  if (message.includes("SCHEDULE_DAY_OFF")) return "오늘은 확정된 휴무일입니다.";
+  if (message.includes("SCHEDULE_ANNUAL_LEAVE")) return "연차일에는 출근할 수 없습니다.";
+  if (message.includes("SCHEDULE_ENDED")) return "예정 근무시간이 종료되었습니다.";
+  if (message.includes("PREVIOUS_ATTENDANCE_OPEN")) return "이전 출근 기록의 퇴근 처리가 필요합니다.";
+  if (message.includes("SCHEDULE_UNAVAILABLE")) return "확정 근무 일정을 확인할 수 없습니다.";
   if (message.includes("INVALID_LOCATION")) {
     return "위치 정보를 확인하지 못했습니다. 다시 시도해 주세요.";
   }
@@ -248,7 +253,7 @@ function getErrorMessage(error) {
 }
 
 // 오늘 출퇴근 기록 조회
-async function loadTodayAttendance() {
+async function loadTodayAttendance({ silent = false } = {}) {
   attendanceReady = false;
   updateAttendanceUI();
 
@@ -273,13 +278,13 @@ async function loadTodayAttendance() {
 
     todayAttendance = data?.[0] || null;
     attendanceReady = true;
+    return true;
   } catch {
     // 오류 객체 전체나 요청 데이터를 출력하지 않습니다.
     console.warn("오늘 근무 기록 조회 실패");
 
-    alert(
-      "오늘 근무 정보를 불러오지 못했습니다. 인터넷 연결 확인 후 화면을 새로 열어 주세요."
-    );
+    if (!silent) alert("오늘 근무 정보를 불러오지 못했습니다. 인터넷 연결 확인 후 화면을 새로 열어 주세요.");
+    return false;
   } finally {
     updateAttendanceUI();
   }
@@ -309,99 +314,100 @@ async function requestAttendancePosition() {
   }
 }
 
-async function checkIn() {
-  const token = getEmployeeSessionToken();
+// Trace identifiers live only in this operation's memory. Never write trace data to
+// localStorage, IndexedDB, CacheStorage, service-worker queues or device files.
+function reportTrace(token, requestId, action, eventType) {
+  try {
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), 3000);
+    Promise.resolve(supabase.rpc("employee_attendance_trace_event", {
+      p_session_token: token, p_request_id: requestId, p_action: action, p_event_type: eventType
+    }).abortSignal(abort.signal)).catch(() => {}).finally(() => clearTimeout(timer));
+  } catch { /* Diagnostic transport must not block attendance. */ }
+}
 
-  if (!token) {
-    location.replace("../employee/login.html");
-    return;
+function missingTraceRpc(error) {
+  return error?.code === "PGRST202" &&
+    String(error?.message || "").includes("employee_attendance_submit_traced");
+}
+
+async function submitAttendance(action) {
+  const token = getEmployeeSessionToken();
+  if (!token) { location.replace("../employee/login.html"); return; }
+  const isCheckIn = action === "check_in";
+  const requestId = crypto.randomUUID();
+  const report = type => reportTrace(token, requestId, action, type);
+  report("button_confirmed");
+  let position;
+  try { position = await requestAttendancePosition(); report("gps_ok"); }
+  catch (error) { report("gps_failed"); throw error; }
+
+  let response;
+  try {
+    response = await supabase.rpc("employee_attendance_submit_traced", {
+      p_session_token: token, p_request_id: requestId, p_action: action,
+      p_lat: position.latitude, p_lng: position.longitude
+    });
+    // Rollout compatibility: only fall back when PostgREST explicitly says the new RPC is absent.
+    // Never retry a write after a timeout, transport error or unknown response.
+    if (missingTraceRpc(response.error)) {
+      const legacy = await supabase.rpc(isCheckIn ? "employee_check_in" : "employee_check_out", {
+        p_session_token: token, p_lat: position.latitude, p_lng: position.longitude
+      });
+      response = { error: legacy.error, data: legacy.error ? null : {ok:true,record:legacy.data?.[0] || null} };
+    }
+  } catch {
+    report("response_unknown");
+    await loadTodayAttendance({silent:true});
+    throw new Error("서버 응답을 확인하지 못했습니다. 현재 근무 기록을 확인한 뒤에만 다시 시도해 주세요.");
   }
 
-  const position = await requestAttendancePosition();
-
-  const { data, error } = await supabase.rpc(
-    "employee_check_in",
-    {
-      p_session_token: token,
-      p_lat: position.latitude,
-      p_lng: position.longitude,
-    }
-  );
-
-  if (error) {
-    const message = getErrorMessage(error);
-
-    setLocationStatus(
-      message,
-      "처리 불가",
-      "warning"
-    );
-
+  if (response.error || response.data?.ok !== true) {
+    const code = response.data?.code;
+    // The server may have committed the write even when the response was lost or unverifiable.
+    if (response.error || !code || code === "RECORD_UNVERIFIED") report("response_unknown");
+    await loadTodayAttendance({silent:true});
+    const message = code === "RECORD_UNVERIFIED"
+      ? "저장 결과를 확인하지 못했습니다. 현재 근무 기록을 확인해 주세요."
+      : getErrorMessage(response.error || {message:code});
+    setLocationStatus(message,"처리 확인 필요","warning");
     throw new Error(message);
   }
 
-  todayAttendance = data?.[0] || null;
-
-  if (!todayAttendance?.check_in_time) {
-    await loadTodayAttendance();
+  // A successful RPC response is followed by an independent read. The expected
+  // attendance ID and relevant time must match; no success alert on a failed read.
+  const expected = response.data.record;
+  let confirmed = null;
+  if (expected?.id) {
+    try {
+      const verified = await supabase.rpc("employee_attendance_trace_verify", {
+        p_session_token:token,p_attendance_id:expected.id
+      });
+      if (!verified.error) confirmed = verified.data;
+      else if (verified.error.code === "PGRST202" && String(verified.error.message || "").includes("employee_attendance_trace_verify")) {
+        if (await loadTodayAttendance({silent:true})) confirmed = todayAttendance;
+      }
+    } catch { /* No retry of attendance write. */ }
   }
-
-  setLocationStatus(
-    "출근 처리 시 근무지 범위 확인을 완료했습니다.",
-    "확인 완료",
-    "success"
-  );
-
+  const field = isCheckIn ? "check_in_time" : "check_out_time";
+  if (!confirmed || !expected?.id || !expected?.[field] || !confirmed?.[field] ||
+      String(confirmed.id) !== String(expected.id) ||
+      Date.parse(confirmed[field]) !== Date.parse(expected[field])) {
+    attendanceReady = false;
+    report("verify_failed");
+    setLocationStatus("저장 응답은 받았으나 기록을 다시 확인해야 합니다.","확인 필요","warning");
+    throw new Error("출퇴근 기록을 다시 확인하지 못했습니다. 앱을 새로고침하고 관리자에게 문의해 주세요.");
+  }
+  todayAttendance = confirmed;
+  attendanceReady = true;
+  report("verify_ok");
+  setLocationStatus("근무지 범위 및 서버 저장 기록을 확인했습니다.","확인 완료","success");
   updateAttendanceUI();
-  alert("출근이 완료되었습니다.");
+  alert(isCheckIn ? "출근이 완료되었습니다." : "퇴근이 완료되었습니다.");
 }
 
-async function checkOut() {
-  const token = getEmployeeSessionToken();
-
-  if (!token) {
-    location.replace("../employee/login.html");
-    return;
-  }
-
-  const position = await requestAttendancePosition();
-
-  const { data, error } = await supabase.rpc(
-    "employee_check_out",
-    {
-      p_session_token: token,
-      p_lat: position.latitude,
-      p_lng: position.longitude,
-    }
-  );
-
-  if (error) {
-    const message = getErrorMessage(error);
-
-    setLocationStatus(
-      message,
-      "처리 불가",
-      "warning"
-    );
-
-    throw new Error(message);
-  }
-
-  todayAttendance = data?.[0] || null;
-
-  if (!todayAttendance?.check_out_time) {
-    await loadTodayAttendance();
-  }
-
-  setLocationStatus(
-    "퇴근 처리 시 근무지 범위 확인을 완료했습니다.",
-    "확인 완료",
-    "success"
-  );
-
-  updateAttendanceUI();
-  alert("퇴근이 완료되었습니다.");
-}
+async function checkIn() { return submitAttendance("check_in"); }
+async function checkOut() { return submitAttendance("check_out"); }
 
 // 🔥 핵심: 출퇴근 버튼 클릭 이벤트 (확인창 팝업 기능 추가!)
 attendanceBtn?.addEventListener("click", async () => {
@@ -687,6 +693,7 @@ async function init() {
     }
 
     await loadTodayAttendance();
+    homeInitialized = true;
     await loadHomeNoticeFeed();
   } catch {
     console.warn("직원 홈 초기화 실패");
@@ -697,4 +704,12 @@ async function init() {
   }
 }
 
+let resumeRefreshRunning = false;
+let homeInitialized = false;
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState !== "visible" || !homeInitialized || !currentEmployee || attendanceBusy || resumeRefreshRunning) return;
+  resumeRefreshRunning = true;
+  try { await loadTodayAttendance({silent:true}); }
+  finally { resumeRefreshRunning = false; }
+});
 init();

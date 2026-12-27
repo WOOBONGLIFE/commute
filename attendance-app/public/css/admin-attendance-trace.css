@@ -1,0 +1,180 @@
+.trace-page {
+    padding: 28px 32px;
+    max-width: 1600px;
+    margin: auto;
+    color: #202c40
+}
+
+.trace-heading {
+    margin-bottom: 22px
+}
+
+.trace-heading h1 {
+    font-size: 28px;
+    margin: 0 0 7px
+}
+
+.trace-heading p,
+.trace-help,
+.trace-status {
+    font-size: 14px;
+    color: #64748b
+}
+
+.trace-card {
+    background: #fff;
+    padding: 22px;
+    border: 1px solid #dce4ef;
+    border-radius: 13px
+}
+
+#traceFilters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 12px
+}
+
+#traceFilters label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600
+}
+
+#traceFilters input,
+#traceFilters select {
+    min-height: 40px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    padding: 0 10px;
+    background: white;
+    min-width: 130px;
+    color: inherit
+}
+
+.trace-page button,
+#traceDialog button {
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: white;
+    color: #274b80;
+    padding: 8px 14px;
+    font-weight: 600;
+    cursor: pointer
+}
+
+#traceFilters button {
+    background: #2861aa;
+    color: white;
+    border: 0;
+    min-height: 40px
+}
+
+.trace-scroll {
+    overflow-x: auto
+}
+
+.trace-scroll table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 850px;
+    font-size: 14px
+}
+
+.trace-scroll th {
+    text-align: left;
+    background: #f0f4fa;
+    padding: 12px;
+    color: #4b5f77;
+    white-space: nowrap
+}
+
+.trace-scroll td {
+    padding: 11px 12px;
+    border-bottom: 1px solid #e6ebf2;
+    white-space: nowrap
+}
+
+.trace-tag {
+    display: inline-block;
+    padding: 4px 9px;
+    border-radius: 6px;
+    background: #eaf1fb;
+    color: #275b96;
+    font-size: 12px
+}
+
+.trace-tag.bad {
+    background: #feecee;
+    color: #a22735
+}
+
+.trace-tag.good {
+    background: #e4f4ed;
+    color: #20744a
+}
+
+#traceMore {
+    margin-top: 15px
+}
+
+#traceDialog {
+    width: min(620px, 92vw);
+    padding: 22px;
+    border: 0;
+    border-radius: 12px;
+    color: #202c40;
+    box-shadow: 0 12px 50px #0003
+}
+
+#traceDialog::backdrop {
+    background: #16233c65
+}
+
+.trace-dialog-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px
+}
+
+.trace-dialog-head h2 {
+    margin: 0;
+    font-size: 21px
+}
+
+#traceDetail dl {
+    display: grid;
+    grid-template-columns: minmax(100px, 1fr) 2fr;
+    gap: 8px;
+    overflow-wrap: anywhere
+}
+
+#traceDetail dt {
+    color: #64748b
+}
+
+#traceDetail dd {
+    margin: 0
+}
+
+#traceDetail pre {
+    white-space: pre-wrap;
+    background: #f2f5fa;
+    padding: 12px;
+    overflow: auto;
+    border-radius: 6px;
+    font-size: 12px
+}
+
+@media(max-width:700px) {
+    .trace-page {
+        padding: 15px
+    }
+
+    .trace-card {
+        padding: 14px
+    }
+}

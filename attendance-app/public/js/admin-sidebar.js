@@ -48,6 +48,7 @@
             ["지각·미출근 관리", "admin-attendance-issue.html"],
             ["월간 출근부", "admin-attendance-monthly.html"],
             ["출퇴근 기록 수정", "admin-attendance-edit.html"],
+            ["출퇴근 기록 추적", "admin-attendance-trace.html"],
           ],
         },
         { label: "요청사항 관리", icon: "request", href: "admin-requests.html" },
