@@ -23,9 +23,11 @@ const currentFile =
   location.pathname.split("/").pop() || "admin.html";
 
 const selectedFile =
-  currentFile === "admin-employee-detail.html"
-    ? "admin-employees.html"
-    : currentFile;
+  /\/schedule-studio(?:\/index\.html)?\/?$/.test(location.pathname)
+    ? "schedule-studio/index.html"
+    : currentFile === "admin-employee-detail.html"
+      ? "admin-employees.html"
+      : currentFile;
 
 // 메뉴 이름·순서·연결 주소는 이곳에서만 관리합니다.
 const sidebarGroups = [
@@ -49,6 +51,7 @@ const sidebarGroups = [
       ["직원 관리", "users", "admin-employees.html"],
       ["근무 관리", "pin", [
         ["출퇴근 시간 관리", "admin-work-schedules.html"],
+        ["일정표 자동화", "schedule-studio/index.html"],
         ["지역 관리", "admin-departments.html"],
         ["근무 상세", "admin-work-details.html"],
       ]],
