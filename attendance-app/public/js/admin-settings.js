@@ -1,5 +1,6 @@
 /* 로그아웃 */
 import { logoutAdmin } from "./adminAuth.js";
+import supabase from "./supabase.js";
 
 /* 설정 페이지 */
 
@@ -153,4 +154,37 @@ function initSettingsPage() {
   }
 }
 
+async function initGlobalAutoCheckout() {
+  const select = document.getElementById("globalAutoCheckoutEnabled");
+  const save = document.getElementById("saveGlobalAutoCheckout");
+  const status = document.getElementById("globalAutoCheckoutStatus");
+  if (!select || !save || !status) return;
+  function show(data) {
+    select.value = String(data?.enabled === true);
+    status.textContent = data?.enabled ? "사용 중 · 활성화 후 새로 출근한 기록부터 적용" : "사용 안 함 · 자동 마감하지 않습니다.";
+  }
+  try {
+    const { data, error } = await supabase.rpc("admin_get_auto_checkout_settings");
+    if (error) throw error;
+    show(data);
+    select.disabled = save.disabled = false;
+  } catch (error) {
+    status.textContent = "조회 실패: SQL 적용 및 관리자 권한을 확인하세요.";
+    return;
+  }
+  save.addEventListener("click", async () => {
+    const enabled = select.value === "true";
+    if (!confirm(enabled ? "제외 대상 설정을 완료했나요? 지금부터 새로 출근하는 일반 근무자에게 적용합니다." : "전체 자동퇴근을 중지할까요?")) return;
+    select.disabled = save.disabled = true;
+    try {
+      const {data,error} = await supabase.rpc("admin_set_auto_checkout_settings",{p_enabled:enabled});
+      if (error) throw error;
+      show(data);
+    } catch (error) {
+      status.textContent = "저장 실패: " + (error.message || "다시 시도하세요.");
+    } finally { select.disabled = save.disabled = false; }
+  });
+}
+
 initSettingsPage();
+void initGlobalAutoCheckout();

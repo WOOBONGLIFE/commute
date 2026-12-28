@@ -241,6 +241,10 @@
       </div>
 
       <form id="workShiftForm">
+        <div style="padding:12px 20px;background:#f5f8fc;border-bottom:1px solid #dbe3ed">
+          <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="autoCheckoutShiftExcluded" /> 자동퇴근 제외</label>
+          <small>24시간 근무와 고정 종료 시간이 없는 교대근무는 자동 제외됩니다. 일반근무는 예정 종료 후 4시간에 자동 마감됩니다.</small>
+        </div>
         <div class="shift-modal-body">
           <div class="shift-form-grid">
             <label class="full">
@@ -273,6 +277,7 @@
             <label>
               <span>퇴근 시간</span>
               <input type="time" id="workShiftEndInput" required />
+              <small>출근·퇴근 시간이 같으면 24시간 근무로 간주합니다.</small>
             </label>
 
             <label>
@@ -352,7 +357,7 @@
 
   <script src="../public/js/common.js"></script>
   <script type="module" src="../public/js/pc.js?v=45"></script>
-  <script type="module" src="../public/js/admin-work-schedules.js?v=45" ></script>
+  <script type="module" src="../public/js/admin-work-schedules.js?v=46-autoclose" ></script>
 
 </body>
 </html>

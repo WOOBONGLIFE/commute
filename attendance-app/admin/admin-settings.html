@@ -131,7 +131,7 @@
                 </label>
 
                 <label>
-                  퇴근 누락 기준
+                  퇴근 누락 기준 (기존 로컬 설정 · 자동퇴근과 별개)
                   <select id="missingCheckOutInput">
                     <option value="1">퇴근 시간 1시간 후</option>
                     <option value="2" selected>퇴근 시간 2시간 후</option>
@@ -140,6 +140,17 @@
                 </label>
               </div>
 
+              <div class="settings-help-box" style="margin-bottom:12px">
+                <strong>자동퇴근 (서버 설정)</strong>
+                <p>예정 퇴근시간 이후 4시간 경과 시 정규 퇴근시간으로 자동 마감합니다. 기존 기록에는 소급하지 않습니다.</p>
+                <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px">
+                  <select id="globalAutoCheckoutEnabled" aria-label="자동퇴근 전체 설정" disabled>
+                    <option value="false">사용 안 함</option><option value="true">사용</option>
+                  </select>
+                  <button type="button" id="saveGlobalAutoCheckout" class="download-button" disabled>서버 설정 저장</button>
+                </div>
+                <p role="status" id="globalAutoCheckoutStatus">불러오는 중</p>
+              </div>
               <div class="settings-help-box">
                 <strong>안내</strong>
                 <p>이 설정은 지각, 미출근, 퇴근 누락 판단 기준으로 사용됩니다. 근무지역별 시간이 있으면 지역 설정이 우선 적용됩니다.</p>
@@ -522,7 +533,7 @@
 
   <script src="../public/js/common.js"></script>
   <script type="module" src="../public/js/pc.js"></script>
-  <script type="module" src="../public/js/admin-settings.js"></script>
+  <script type="module" src="../public/js/admin-settings.js?v=1-autoclose"></script>
   <script type="module" src="../public/js/admin-photo-storage.js"></script>
 </body>
 </html>

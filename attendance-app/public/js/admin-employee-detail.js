@@ -3667,6 +3667,35 @@ async function deleteDailyNote() {
   );
 }
 
+async function initEmployeeAutoCheckout() {
+  const select = document.getElementById("employeeAutoCheckout");
+  const save = document.getElementById("saveEmployeeAutoCheckout");
+  const status = document.getElementById("employeeAutoCheckoutStatus");
+  if (!select || !save || !status) return;
+  try {
+    const { data, error } = await supabase.rpc("admin_get_employee_auto_checkout", {p_user_id:targetUserId});
+    if (error) throw error;
+    select.value = String(data === true);
+    select.disabled = save.disabled = false;
+    status.textContent = "현재 근무 설정을 따르며, 제외 시 진행 중인 자동퇴근도 취소됩니다.";
+  } catch (error) {
+    status.textContent = "설정을 불러오지 못했습니다. 서버 SQL 적용 및 관리자 권한을 확인하세요.";
+    return;
+  }
+  save.addEventListener("click", async () => {
+    const excluded = select.value === "true";
+    if (!confirm(excluded ? "이 직원을 자동퇴근에서 제외할까요?" : "다음 출근부터 근무시간대 설정을 적용할까요?")) return;
+    select.disabled = save.disabled = true;
+    try {
+      const { error } = await supabase.rpc("admin_set_employee_auto_checkout", {p_user_id:targetUserId,p_excluded:excluded});
+      if (error) throw error;
+      status.textContent = "서버에 저장되었습니다.";
+    } catch (error) {
+      status.textContent = "저장 실패: " + (error.message || "다시 시도하세요.");
+    } finally { select.disabled = save.disabled = false; }
+  });
+}
+
 async function init() {
   currentEmployeeData =
     await fetchEmployeeProfile();
@@ -3680,6 +3709,7 @@ async function init() {
   );
 
   await loadAndRenderEmployeeAssignments();
+  void initEmployeeAutoCheckout();
 
   setupEventListeners();
 

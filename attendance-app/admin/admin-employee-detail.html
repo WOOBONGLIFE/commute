@@ -88,6 +88,15 @@
               <div><span>앱 승인</span> <strong id="detailAppApproval">-</strong></div> 
               <div><span>등록일</span><strong id="detailJoinDate">-</strong></div>
               <div><span>상태</span><strong id="detailStatus">-</strong></div>
+              <div style="flex-wrap:wrap;gap:8px">
+                <span>자동퇴근 설정</span>
+                <select id="employeeAutoCheckout" aria-label="자동퇴근 설정" disabled>
+                  <option value="false">근무시간대 설정 따르기</option>
+                  <option value="true">자동퇴근 제외</option>
+                </select>
+                <button type="button" id="saveEmployeeAutoCheckout" class="download-button" disabled>저장</button>
+                <small id="employeeAutoCheckoutStatus" role="status" style="width:100%;color:#64748b">불러오는 중</small>
+              </div>
             </div>
           </article>
 
@@ -565,6 +574,6 @@
 
   <script src="../public/js/common.js"></script>
   <script type="module" src="../public/js/pc.js"></script>
-  <script type="module" src="../public/js/admin-employee-detail.js?v=54"></script>
+  <script type="module" src="../public/js/admin-employee-detail.js?v=55-autoclose"></script>
 </body>
 </html>

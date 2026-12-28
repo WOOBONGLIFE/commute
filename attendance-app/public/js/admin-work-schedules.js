@@ -127,6 +127,7 @@ const workShiftMemoInput =
 
 
 let workplaces = [];
+const autoCheckoutShiftExcluded = document.getElementById("autoCheckoutShiftExcluded");
 let workShifts = [];
 let workplaceAssignments = [];
 
@@ -342,7 +343,7 @@ function renderWorkShiftTable() {
                 ${escapeHtml(
                   shift.name
                 )}
-              </strong>
+              </strong><small style="display:block;color:#64748b;margin-top:4px">자동퇴근: ${shift.auto_checkout_excluded || shift.is_rotating_shift || shift.start_time === shift.end_time ? "제외" : "일반 · 4시간"}</small>
             </td>
 
             <td>
@@ -553,6 +554,8 @@ async function loadWorkShiftData() {
 
 function resetWorkShiftForm() {
   workShiftForm.reset();
+  autoCheckoutShiftExcluded.checked = false;
+  autoCheckoutShiftExcluded.disabled = false;
 
   workShiftWorkplaceInput.value = "";
   workShiftBreakInput.value = "0";
@@ -618,6 +621,7 @@ function openWorkShiftModal(
 
     workShiftActiveInput.checked =
       shift.is_active !== false;
+    autoCheckoutShiftExcluded.checked = shift.auto_checkout_excluded === true;
 
     workShiftMemoInput.value =
       shift.memo || "";
@@ -760,6 +764,7 @@ async function saveWorkShift(event) {
     is_active:
       workShiftActiveInput.checked,
 
+    auto_checkout_excluded: autoCheckoutShiftExcluded.checked,
     memo:
       workShiftMemoInput.value
         .trim() || null,
