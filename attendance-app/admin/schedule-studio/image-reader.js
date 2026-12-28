@@ -20,7 +20,7 @@ async function getWorker(){
   if(!workerPromise){const base=new URL('./vendor/tesseract/',import.meta.url);workerPromise=window.Tesseract.createWorker(['kor','eng'],1,{workerPath:new URL('worker.min.js',base).href,corePath:new URL('core/',base).href,langPath:new URL('lang/',base).href,workerBlobURL:false}).catch(e=>{workerPromise=null;throw e;});}return workerPromise;
 }
 export async function stopReader(){const promise=workerPromise;workerPromise=null;if(promise){try{await(await promise).terminate();}catch{}}}
-export async function readCells(canvas,grid,jobs,onProgress,signal,shifts=[],month="2026-12"){
+async function readCellsTesseract(canvas,grid,jobs,onProgress,signal,shifts=[],month="2026-12"){
   const worker=await getWorker(),result=[];let done=0;
   for(const job of jobs){
     if(signal.aborted)throw new DOMException('취소됨','AbortError');
@@ -45,6 +45,56 @@ export async function readCells(canvas,grid,jobs,onProgress,signal,shifts=[],mon
     }
     if(job.date)raw.date=job.date;
     result.push({raw,images,alternatives});onProgress(++done,jobs.length);
+  }
+  return result;
+}
+
+
+// New local Korean OCR attempts the whole image first. Existing cell OCR remains the
+// fallback and all candidates still require the original app's explicit review.
+export async function readCells(canvas,grid,jobs,onProgress,signal,shifts=[],month="2026-12"){
+  const valid=(field,v)=>field==='date'?!!parseDate(v,month):['start','end'].includes(field)?!!parseTime(v):field==='code'?!!matchShift(v,shifts):true;
+  let words;
+  try{
+    const {readDocument}=await import('./paddle-reader.js?v=20261228-1');
+    words=await readDocument(canvas,signal,()=>{});
+  }catch(error){
+    if(signal.aborted)throw error;
+    console.warn('Local PaddleOCR unavailable; using existing OCR',error.message);
+    return readCellsTesseract(canvas,grid,jobs,onProgress,signal,shifts,month);
+  }
+  const result=[],retries=[];
+  for(const [i,job] of jobs.entries()){
+    if(signal.aborted)throw new DOMException('취소됨','AbortError');
+    const raw={},images=[],alternatives={},missing={};
+    for(const [field,pos] of Object.entries(job.cells)){
+      const left=grid.xs[pos.c],right=grid.xs[pos.c+1],top=grid.ys[pos.r],bottom=grid.ys[pos.r+1];
+      const tokens=words.filter(t=>{const x=(t.left+t.right)/2,y=(t.top+t.bottom)/2;return x>=left&&x<right&&y>=top&&y<bottom;}).sort((a,b)=>a.left-b.left);
+      raw[field]=tokens.map(t=>t.text).join(' ').trim();
+      images.push({field,url:cut(canvas,cellBox(grid,pos.r,pos.c),1.4).toDataURL('image/png')});
+      if((!raw[field]&&field!=='next')||(raw[field]&&!valid(field,raw[field]))||tokens.some(t=>t.score<.78))missing[field]=pos;
+    }
+    if(job.date)raw.date=job.date;
+    result.push({raw,images,alternatives});
+    if(Object.keys(missing).length)retries.push({i,job:{cells:missing}});
+    onProgress(i+1,jobs.length);
+  }
+  // Bound the slower fallback so a large sheet never triggers hundreds of OCR calls.
+  if(retries.reduce((n,x)=>n+Object.keys(x.job.cells).length,0)<=40&&retries.length){
+    try{
+      const fallback=await readCellsTesseract(canvas,grid,retries.map(x=>x.job),()=>{},signal,shifts,month);
+      for(const [idx,item] of fallback.entries()){
+        const target=result[retries[idx].i];
+        for(const [field,val] of Object.entries(item.raw)){
+          if(!val||val===target.raw[field])continue;
+          const old=target.raw[field];
+          if(!old){target.raw[field]=val;}else{
+            // Disagreement retained as alternative, never silently choose one engine.
+            target.alternatives[field]=[...new Set([val,...(item.alternatives[field]||[])])];
+          }
+        }
+      }
+    }catch(error){if(signal.aborted)throw error;console.warn('Fallback OCR failed',error.message);}
   }
   return result;
 }
