@@ -2,7 +2,7 @@ import {parseDate,parseTime,matchShift} from './core.js';
 let workerPromise;
 export function cluster(indices,gap=3){const result=[];let group=[];for(const n of indices){if(group.length&&n-group.at(-1)>gap){result.push(Math.round(group.reduce((a,b)=>a+b,0)/group.length));group=[];}group.push(n);}if(group.length)result.push(Math.round(group.reduce((a,b)=>a+b,0)/group.length));return result;}
 export function detectGrid(canvas){
-  const scale=Math.min(1,1400/canvas.width),small=document.createElement('canvas');small.width=Math.round(canvas.width*scale);small.height=Math.round(canvas.height*scale);const ctx=small.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#fff';ctx.fillRect(0,0,small.width,small.height);ctx.drawImage(canvas,0,0,small.width,small.height);
+  const scale=Math.min(1,1400/canvas.width,1400/canvas.height),small=document.createElement('canvas');small.width=Math.round(canvas.width*scale);small.height=Math.round(canvas.height*scale);const ctx=small.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#fff';ctx.fillRect(0,0,small.width,small.height);ctx.drawImage(canvas,0,0,small.width,small.height);
   const {data}=ctx.getImageData(0,0,small.width,small.height),xs=[],ys=[];
   const dark=(x,y)=>{const i=(y*small.width+x)*4;return (data[i]+data[i+1]+data[i+2])/3<205;};
   // 반복된 글자 획의 합이 아닌, 실제로 이어지는 긴 선을 찾습니다.
@@ -20,7 +20,7 @@ async function getWorker(){
   if(!workerPromise){const base=new URL('./vendor/tesseract/',import.meta.url);workerPromise=window.Tesseract.createWorker(['kor','eng'],1,{workerPath:new URL('worker.min.js',base).href,corePath:new URL('core/',base).href,langPath:new URL('lang/',base).href,workerBlobURL:false}).catch(e=>{workerPromise=null;throw e;});}return workerPromise;
 }
 export async function stopReader(){const promise=workerPromise;workerPromise=null;if(promise){try{await(await promise).terminate();}catch{}}}
-async function readCellsTesseract(canvas,grid,jobs,onProgress,signal,shifts=[],month="2026-12"){
+export async function readCells(canvas,grid,jobs,onProgress,signal,shifts=[],month="2026-12"){
   const worker=await getWorker(),result=[];let done=0;
   for(const job of jobs){
     if(signal.aborted)throw new DOMException('취소됨','AbortError');
@@ -49,52 +49,24 @@ async function readCellsTesseract(canvas,grid,jobs,onProgress,signal,shifts=[],m
   return result;
 }
 
-
-// New local Korean OCR attempts the whole image first. Existing cell OCR remains the
-// fallback and all candidates still require the original app's explicit review.
-export async function readCells(canvas,grid,jobs,onProgress,signal,shifts=[],month="2026-12"){
-  const valid=(field,v)=>field==='date'?!!parseDate(v,month):['start','end'].includes(field)?!!parseTime(v):field==='code'?!!matchShift(v,shifts):true;
-  let words;
+// 표준 이미지: 정확한 격자만 허용. 한 번에 하나의 기존 Tesseract worker만 사용.
+export async function readStandardImage(canvas,grid,signal,progress){
+  if(grid.xs.length!==11||grid.ys.length<3||grid.ys.length>14)throw Error('10열, 데이터 1~12행의 표준 양식을 사용하세요.');
+  const worker=await getWorker(), rows=[];
   try{
-    const {readDocument}=await import('./paddle-reader.js?v=20261228-1');
-    words=await readDocument(canvas,signal,()=>{});
-  }catch(error){
-    if(signal.aborted)throw error;
-    console.warn('Local PaddleOCR unavailable; using existing OCR',error.message);
-    return readCellsTesseract(canvas,grid,jobs,onProgress,signal,shifts,month);
-  }
-  const result=[],retries=[];
-  for(const [i,job] of jobs.entries()){
-    if(signal.aborted)throw new DOMException('취소됨','AbortError');
-    const raw={},images=[],alternatives={},missing={};
-    for(const [field,pos] of Object.entries(job.cells)){
-      const left=grid.xs[pos.c],right=grid.xs[pos.c+1],top=grid.ys[pos.r],bottom=grid.ys[pos.r+1];
-      const tokens=words.filter(t=>{const x=(t.left+t.right)/2,y=(t.top+t.bottom)/2;return x>=left&&x<right&&y>=top&&y<bottom;}).sort((a,b)=>a.left-b.left);
-      raw[field]=tokens.map(t=>t.text).join(' ').trim();
-      images.push({field,url:cut(canvas,cellBox(grid,pos.r,pos.c),1.4).toDataURL('image/png')});
-      if((!raw[field]&&field!=='next')||(raw[field]&&!valid(field,raw[field]))||tokens.some(t=>t.score<.78))missing[field]=pos;
-    }
-    if(job.date)raw.date=job.date;
-    result.push({raw,images,alternatives});
-    if(Object.keys(missing).length)retries.push({i,job:{cells:missing}});
-    onProgress(i+1,jobs.length);
-  }
-  // Bound the slower fallback so a large sheet never triggers hundreds of OCR calls.
-  if(retries.reduce((n,x)=>n+Object.keys(x.job.cells).length,0)<=40&&retries.length){
-    try{
-      const fallback=await readCellsTesseract(canvas,grid,retries.map(x=>x.job),()=>{},signal,shifts,month);
-      for(const [idx,item] of fallback.entries()){
-        const target=result[retries[idx].i];
-        for(const [field,val] of Object.entries(item.raw)){
-          if(!val||val===target.raw[field])continue;
-          const old=target.raw[field];
-          if(!old){target.raw[field]=val;}else{
-            // Disagreement retained as alternative, never silently choose one engine.
-            target.alternatives[field]=[...new Set([val,...(item.alternatives[field]||[])])];
-          }
-        }
+    for(let r=1;r<grid.ys.length-1;r++){
+      const row=[];
+      for(let c=0;c<10;c++){
+        if(signal.aborted)throw new DOMException('취소됨','AbortError');
+        const box=cellBox(grid,r,c), crop=cut(canvas,box,1.5);
+        await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:c===1?'0123456789':c===5||c===6?'0123456789:':c===7?'YNyn':'',preserve_interword_spaces:'1'});
+        const result=await worker.recognize(crop);row.push(result.data.text.trim());
+        crop.width=0;crop.height=0;
+        progress((r-1)*10+c+1,(grid.ys.length-2)*10);
+        await new Promise(resolve=>setTimeout(resolve,0));
       }
-    }catch(error){if(signal.aborted)throw error;console.warn('Fallback OCR failed',error.message);}
-  }
-  return result;
+      if(row.some(Boolean))rows.push(row);
+    }
+    return rows;
+  }finally{await stopReader();}
 }
