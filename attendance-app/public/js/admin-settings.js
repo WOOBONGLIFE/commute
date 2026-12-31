@@ -1,5 +1,5 @@
 /* 로그아웃 */
-import { logoutAdmin } from "./adminAuth.js";
+import { logoutAdmin, getCurrentAdmin } from "./adminAuth.js";
 import supabase from "./supabase.js";
 
 /* 설정 페이지 */
@@ -188,3 +188,21 @@ async function initGlobalAutoCheckout() {
 
 initSettingsPage();
 void initGlobalAutoCheckout();
+
+// Restricted administrator management: owner only.
+void (async () => {
+  const admin = await getCurrentAdmin();
+  if (admin?.role !== "owner") return;
+  const section = document.getElementById("settings-admin");
+  if (!section) return;
+  const panel = document.createElement("div");
+  panel.style.cssText = "margin:18px 0;padding:16px;border:1px solid #d8e0ec;border-radius:10px";
+  const title = document.createElement("h3");
+  title.textContent = "지역 제한 관리자";
+  const link = document.createElement("a");
+  link.href = "./admin-regional.html?manage=1";
+  link.textContent = "지역 배정 · 제한 보기 · 수정 이력";
+  link.style.cssText = "display:inline-block;margin-top:10px;color:#285d9c;font-weight:600";
+  panel.append(title, link);
+  section.append(panel);
+})();

@@ -35,22 +35,32 @@ function setLoading(isLoading) {
 /**
  * 이미 로그인한 관리자는 대시보드로 이동
  */
-async function checkExistingLogin() {
+async function getDestination() {
   const admin = await getCurrentAdmin();
+  if (admin) return "./admin.html";
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) return null;
+  const { data, error } = await supabase.rpc("regional_admin_profile");
+  return !error && data?.id ? "./admin-regional.html" : null;
+}
 
-  if (admin) {
-    location.replace("./admin.html");
-  }
+async function checkExistingLogin() {
+  const destination = await getDestination();
+  if (destination) location.replace(destination);
 }
 
 adminLoginForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
 
-  const email = adminEmailInput.value.trim();
+  const loginId = adminEmailInput.value.trim();
+  // Set this to the exact email of the SeohaeRail Auth account.
+  const email = loginId.toLowerCase() === "seohaerail"
+    ? "seohaerail@woobonglife.invalid"
+    : loginId;
   const password = adminPasswordInput.value;
 
   if (!email || !password) {
-    showMessage("이메일과 비밀번호를 모두 입력해 주세요.");
+    showMessage("아이디 또는 이메일과 비밀번호를 모두 입력해 주세요.");
     return;
   }
 
@@ -68,9 +78,9 @@ adminLoginForm?.addEventListener("submit", async (event) => {
       throw loginError;
     }
 
-    const admin = await getCurrentAdmin();
+    const destination = await getDestination();
 
-    if (!admin) {
+    if (!destination) {
       await supabase.auth.signOut();
 
       showMessage(
@@ -82,12 +92,12 @@ adminLoginForm?.addEventListener("submit", async (event) => {
 
     showMessage("로그인되었습니다.", "success");
 
-    location.replace("./admin.html");
+    location.replace(destination);
   } catch (error) {
     console.error("관리자 로그인 실패:", error);
 
     showMessage(
-      "이메일 또는 비밀번호를 확인해 주세요."
+      "아이디 또는 이메일과 비밀번호를 확인해 주세요."
     );
   } finally {
     setLoading(false);
