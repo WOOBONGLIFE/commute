@@ -37,10 +37,11 @@ export function validate(row){
   const [role,count,name,mode,days,start,end,next,rest,note]=row.map(trim),errors=[];
   if(!role||role==='확인 필요')errors.push('직군 확인');
   if(!name||name==='확인 필요'||name.length>50)errors.push('근무명 확인');
+  if(['휴무','비번','OFF'].includes(name.toUpperCase())){if(!['','-','—'].includes(start)||!['','-','—'].includes(end)||!['','N','-','—'].includes(next))errors.push('휴무에는 근무시간을 넣지 마세요.');return errors;}
   if(!['고정','교대','격일','24시간','기타'].includes(mode))errors.push('근무형태 확인');
   if(count&&!/^\d+$/.test(count)&&count!=='확인 필요')errors.push('인원 숫자 확인');
   if(!time(start)||!time(end)||!['Y','N'].includes(next))errors.push('출근·퇴근·익일 확인');
   else {const d=mins(end)+(next==='Y'?1440:0)-mins(start);if(d<=0||d>1440)errors.push('근무구간은 0시간 초과, 24시간 이하');if(mode==='24시간'&&d!==1440)errors.push('24시간 유형과 시간 불일치');}
   return errors;
 }
-export const toShift=r=>({name:trim(r[2]),start:trim(r[5]),end:trim(r[6]),nextDay:r[7]==='Y'});
+export const toShift=r=>({role:trim(r[0]),name:trim(r[2]),kind:['휴무','비번','OFF'].includes(trim(r[2]).toUpperCase())?'off':'work',start:trim(r[5]),end:trim(r[6]),nextDay:trim(r[7])==='Y'});

@@ -47,13 +47,15 @@ export function candidate(raw,month,shifts,place){
   const date=parseDate(raw.date,month),shift=matchShift(raw.code,shifts);
   const start=parseTime(raw.start),end=parseTime(raw.end);
   const hasTimes=!!(String(raw.start||'').trim()||String(raw.end||'').trim());
-  const next= /익일|다음날|NEXT|\+1/i.test(String(raw.next||''));
+  const marker=String(raw.next||'').trim();
+  const next= /^(?:Y|YES|1|익일|다음날|NEXT|\+1)$/i.test(marker);
+  const explicitNo=/^(?:N|NO|0|당일)$/i.test(marker);
   let row={date:date||'',kind:'unknown',place,label:String(raw.code||'').trim(),start:start||'',end:end||'',nextDay:next};const notes=[];
   if(shift) row=fromShift(shift,date||'',place);
   if(hasTimes){
     if(shift?.kind==='off'){row.kind='unknown';notes.push('휴무와 시간이 함께 읽혔습니다.');}
     else if(start&&end){
-      row={...row,kind:'work',label:shift?.name||String(raw.code||'근무').trim()||'근무',start,end,nextDay:next||(!!shift?.nextDay&&shift.start===start&&shift.end===end)};
+      row={...row,kind:'work',label:shift?.name||String(raw.code||'근무').trim()||'근무',start,end,nextDay:next||(!explicitNo&&!!shift?.nextDay&&shift.start===start&&shift.end===end)};
       if(shift&&(start!==shift.start||end!==shift.end||row.nextDay!==!!shift.nextDay))notes.push('등록된 근무시간과 다릅니다. 이미지의 시간을 확인하세요.');
       if(end<=start&&!row.nextDay)notes.push('익일 퇴근 여부를 확인하세요.');
     }else{row.kind='unknown';row.start=start||'';row.end=end||'';notes.push('시간을 온전히 읽지 못했습니다. 직접 수정하거나 등록 근무를 선택하세요.');}

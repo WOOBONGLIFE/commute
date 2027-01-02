@@ -20,7 +20,7 @@ function formatNumber(v,style,styles,date1904){
 export async function readExcel(file,signal,progress){
   safeFile(file);progress('엑셀 셀·병합 구조를 읽고 있습니다…');check(signal);
   const {unzipSync}=await import('./vendor/fflate.mjs');let declared=0,entries=0;
-  const archive=unzipSync(new Uint8Array(await file.arrayBuffer()),{filter:f=>{declared+=f.originalSize;if(++entries>1000||declared>12*1024*1024)throw Error('압축 해제 크기가 너무 큽니다.');return /^(xl\/workbook.xml|xl\/_rels\/workbook.xml.rels|xl\/sharedStrings.xml|xl\/styles.xml|xl\/worksheets\/[^/]+\.xml)$/.test(f.name);}});
+  const archive=unzipSync(new Uint8Array(await file.arrayBuffer()),{filter:f=>{declared+=f.originalSize;if(++entries>1000||declared>5*1024*1024)throw Error('압축 해제 크기가 너무 큽니다.');return /^(xl\/workbook.xml|xl\/_rels\/workbook.xml.rels|xl\/sharedStrings.xml|xl\/styles.xml|xl\/worksheets\/[^/]+\.xml)$/.test(f.name);}});
   const get=name=>archive[name]?xml(str(archive[name])):null,wb=get('xl/workbook.xml'),rels=get('xl/_rels/workbook.xml.rels');
   if(!wb||!rels)throw Error('올바른 XLSX 파일이 아닙니다. XLS 파일은 XLSX로 저장하세요.');
   const date1904=['1','true'].includes(getTag(wb,'workbookPr')[0]?.getAttribute('date1904'));
@@ -28,7 +28,7 @@ export async function readExcel(file,signal,progress){
   const styleDoc=get('xl/styles.xml'),custom=new Map(),styles=[];
   if(styleDoc){for(const f of getTag(styleDoc,'numFmt'))custom.set(+f.getAttribute('numFmtId'),f.getAttribute('formatCode'));for(const f of getTag(getTag(styleDoc,'cellXfs')[0]||styleDoc,'xf')){const id=+f.getAttribute('numFmtId');styles.push({id,code:custom.get(id)});}}
   const relation=new Map(getTag(rels,'Relationship').map(r=>[r.getAttribute('Id'),r.getAttribute('Target')]));
-  const sheets=getTag(wb,'sheet');if(sheets.length>5)throw Error('시트 5개 이하로 줄여주세요.');
+  const sheets=getTag(wb,'sheet');if(sheets.filter(s=>!['hidden','veryHidden'].includes(s.getAttribute('state'))).length!==1)throw Error('표준 양식은 보이는 시트 1개만 사용하세요.');
   let offset=0,formulas=0,cells=0;const tokens=[],sheetNames=[];
   for(const sheet of sheets){
     check(signal);if(sheet.getAttribute('state')==='hidden'||sheet.getAttribute('state')==='veryHidden')continue;
@@ -40,7 +40,8 @@ export async function readExcel(file,signal,progress){
     const merge=new Map(getTag(doc,'mergeCell').map(m=>{const [a,b]=m.getAttribute('ref').split(':');return [a,{row:cellRow(b),col:cellCol(b)}];}));
     let maxRow=0;
     for(const c of getTag(doc,'c')){
-      if(++cells>10000)throw Error('셀 30,000개 이하로 줄여주세요.');
+      if(++cells>4000)throw Error('표준 엑셀은 4,000셀 이하로 나누어 주세요.');
+      if(cells%100===0){await new Promise(r=>setTimeout(r,0));check(signal);}
       const ref=c.getAttribute('r')||'',r=cellRow(ref),col=cellCol(ref);if(r<0||col<0||r>5000||col>200)continue;
       maxRow=Math.max(maxRow,r);const t=c.getAttribute('t'),raw=getTag(c,'v')[0]?.textContent??'';if(getTag(c,'f').length)throw Error('수식은 값으로 붙여넣은 후 가져오세요.');
       let value=t==='s'?shared[+raw]??'':t==='inlineStr'?getTag(c,'t').map(x=>x.textContent).join(''):t==='b'?raw:formatNumber(raw,+c.getAttribute('s'),styles,date1904);

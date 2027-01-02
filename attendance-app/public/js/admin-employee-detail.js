@@ -158,11 +158,18 @@ const detailEditMemo =
 
 let currentEmployeeData = null;
 let viewMode = "monthly"; 
-let selectedYear = new Date().getFullYear();
-let selectedMonth = new Date().getMonth(); 
+let selectedYear = Number(detailKstIso(new Date().toISOString()).slice(0,4));
+let selectedMonth = Number(detailKstIso(new Date().toISOString()).slice(5,7))-1; 
 let currentAttendanceRecords = [];
 let dailyNotes = new Map();
 let attendanceExpanded = false;
+let detailAssignedShifts = [];
+let detailFetchSequence = 0;
+let detailHistoryLimit = 5;
+let detailCalendarReady = false;
+const detailById = (id) => document.getElementById(id);
+function detailSetText(id, value) { const el=detailById(id); if(el) el.textContent=value; }
+
 let selectedDetailAttendance = null;
 let selectedDetailAttendanceDate = null;
 
@@ -190,7 +197,7 @@ function isDetailOvernight(record) {
   return detailCheckoutOffset(record) === 1;
 }
 function formatTimeOnly(value) {
-  return detailKstIso(value).slice(11,16) || "00:00";
+  return detailKstIso(value).slice(11,16) || "";
 }
 
 function calcWorkMinutes(checkIn, checkOut) {
@@ -453,6 +460,12 @@ loadAndRenderEmployeeAssignments() {
     const workShifts =
       shiftResult.data || [];
 
+    detailSetText("detailRegionCount", "총 " + new Set(assignments.map(a => String(a.workplace_id))).size + "곳");
+    detailAssignedShifts = assignments.map(a => ({
+      ...a, shift: workShifts.find(w=>String(w.id)===String(a.work_shift_id)),
+      workplace: workplaces.find(w=>String(w.id)===String(a.workplace_id))
+    }));
+    renderDetailSchedule();
     if (!assignments.length) {
       detailRegionList.innerHTML = `
         <div class="detail-assignment-empty">
@@ -616,7 +629,7 @@ function renderProfileUI(employee) {
 
   if (employeeDetailTitle) {
     employeeDetailTitle.textContent =
-      `${employeeName} · 근태 상세`;
+      "직원 상세";
   }
 
   if (detailName) {
@@ -625,10 +638,7 @@ function renderProfileUI(employee) {
   }
 
   if (detailInfo) {
-    detailInfo.textContent =
-      `${department} · ${position} · ${getEmployeeStatusText(
-        employee.status
-      )}`;
+    detailInfo.textContent = `${position} · ${department}`;
   }
 
   if (detailPhone) {
@@ -683,14 +693,23 @@ function renderProfileUI(employee) {
       );
   }
 
-  renderEmployeeWorkplaces(
-    workplaceNames
-  );
+  detailSetText("detailAvatar", [...employeeName][0] || "직");
+  detailSetText("detailBasicName", employeeName);
+  detailSetText("detailDepartment", department);
+  detailSetText("detailPosition", position);
+  detailSetText("detailMemoDisplay", employee.memo || "등록된 메모가 없습니다.");
+  detailSetText("detailUpdatedAt", employee.updated_at ? detailKstIso(employee.updated_at).slice(0,16).replace("T"," ") : "—");
+  detailSetText("detailActiveBadge", getEmployeeStatusText(employee.status));
+  detailById("detailActiveBadge").classList.toggle("active", employee.status==="active");
+  detailSetText("detailApprovalBadge", detailAppApproval.textContent);
+  renderEmployeeWorkplaces(workplaceNames);
 
   updateAccountStatusButton();
 }
 
 async function fetchAndRenderAttendance() {
+  const sequence = ++detailFetchSequence;
+  detailCalendarReady = false;
   let startDate = "";
   let endDate = "";
 
@@ -739,6 +758,16 @@ async function fetchAndRenderAttendance() {
     }
   }
 
+  if (endDate < startDate) { alert("종료일은 시작일 이후여야 합니다."); return; }
+  detailById("detailCalendarGrid").setAttribute("aria-busy","true");
+  detailRecordTableBody.innerHTML="";
+  detailById("btnExcelPrint").disabled=true;
+  detailById("btnViewMonthly").disabled=true;
+  detailById("detailCalendarGrid").innerHTML = '<p class="detail-calendar-loading">불러오는 중…</p>';
+  detailById("detailCalendarLayout").hidden = viewMode !== "monthly";
+  document.querySelector(".detail-alternate-table").hidden = viewMode === "monthly";
+  detailById("detailPeriodTotal").hidden = viewMode === "monthly";
+  renderDetailSchedule(startDate,endDate);
   try {
     const [
       attendanceResult,
@@ -769,6 +798,7 @@ async function fetchAndRenderAttendance() {
         }),
     ]);
 
+    if(sequence !== detailFetchSequence) return;
     if (attendanceResult.error) {
       throw attendanceResult.error;
     }
@@ -796,29 +826,21 @@ async function fetchAndRenderAttendance() {
       )
     );
 
-    updateSummaryStats(
-      currentAttendanceRecords
-    );
-
-    renderAttendanceTable(
-      currentAttendanceRecords
-    );
-
-    toggleAttendanceRowsBtn
-  ?.addEventListener(
-    "click",
-    () => {
-      attendanceExpanded =
-        !attendanceExpanded;
-
-      renderAttendanceTable(
-        currentAttendanceRecords
-      );
-    }
-  );
-
+    updateSummaryStats(currentAttendanceRecords);
+    renderAttendanceTable(currentAttendanceRecords);
+    renderDetailCalendar();
+    detailCalendarReady = true;
+    detailById("btnExcelPrint").disabled=false;
+    detailById("btnViewMonthly").disabled=false;
+    detailById("detailCalendarGrid").setAttribute("aria-busy","false");
+    void loadDetailHistory();
     syncDailyNoteEditor();
   } catch (error) {
+    if(sequence !== detailFetchSequence) return;
+    detailById("detailCalendarGrid").setAttribute("aria-busy","false");
+    detailById("detailCalendarGrid").innerHTML = '<p class="detail-calendar-loading">기록을 불러오지 못했습니다.</p>';
+    detailById("btnViewMonthly").disabled=false;
+    detailById("btnExcelPrint").disabled=false;
     console.error(
       "출근부 조회 실패:",
       error
@@ -833,21 +855,105 @@ async function fetchAndRenderAttendance() {
 }
 
 function updateSummaryStats(list) {
-  let totalDays = list.length;
-  let lateCount = 0;
-  let absentCount = 0;
-  let totalMinutes = 0;
+  const dates = predicate => new Set(list.filter(predicate).map(r=>r.work_date)).size;
+  const late = r => ["late","지각"].includes(r.status);
+  const absent = r => ["absent","미출근"].includes(r.status);
+  let totalMinutes=0, invalid=0;
+  for(const r of list) {
+    if (!r.check_in_time || !r.check_out_time) continue;
+    const minutes=(Date.parse(r.check_out_time)-Date.parse(r.check_in_time))/60000;
+    if(!Number.isFinite(minutes)||minutes<0||minutes>1440){invalid++;continue;}
+    totalMinutes+=Math.floor(minutes);
+  }
+  const total=formatMinutesToHoursText(totalMinutes)||"0시간";
+  statWorkDays.textContent=dates(r=>r.check_in_time && !absent(r));
+  statLateCount.textContent=dates(late);
+  statAbsentCount.textContent=dates(absent);
+  detailSetText("detailLeaveCount",[...dailyNotes.values()].filter(n=>n.dayType==="annual_leave").length);
+  statWorkHours.textContent=total;
+  detailSetText("detailPeriodTotal","총 근무시간 "+total+(invalid?" · 확인 필요 기록 "+invalid+"건 제외":""));
+  const help=detailById("detailWorkHours").nextElementSibling;
+  if(help) help.textContent="기록된 출퇴근 시간 기준 · 휴게 미차감"+(invalid?" · 오류 기록 "+invalid+"건 제외":"");
+}
 
-  list.forEach((item) => {
-    if (item.status === "late" || item.status === "지각") lateCount++;
-    if (item.status === "absent" || item.status === "미출근") absentCount++;
-    totalMinutes += calcWorkMinutes(item.check_in_time, item.check_out_time);
-  });
+function renderDetailSchedule(startDate, endDate) {
+  const selectedStart=startDate || toLocalDateKey(selectedYear,selectedMonth,1);
+  const selectedEnd=endDate || toLocalDateKey(selectedYear,selectedMonth,new Date(selectedYear,selectedMonth+1,0).getDate());
+  detailSetText("detailSchedulePeriod",selectedStart+" ~ "+selectedEnd);
+  const entries=detailAssignedShifts.filter(a=>(!a.end_date||a.end_date>=selectedStart)&&(!a.start_date||a.start_date<=selectedEnd));
+  const shifts = [...new Map(entries.filter(a=>a.shift).map(a=>[String(a.shift.id),a.shift])).values()];
+  const shiftTime=s=>{
+    const start=String(s.start_time||"").slice(0,5), end=String(s.end_time||"").slice(0,5);
+    return start&&end?start+"–"+(end<=start?"익일 ":"")+end:"시간 미지정";
+  };
+  detailSetText("detailSchedulePrimary",shifts.length===1?shiftTime(shifts[0]):shifts.length>1?shifts.length+"개 시간대":"미지정");
+  detailById("detailScheduleList").innerHTML=shifts.length?shifts.map(s=>`<div><span>${escapeHtml(s.name||"근무")}</span><strong>${escapeHtml(shiftTime(s))}</strong></div>`).join(""):'<p>배정된 시간대가 없습니다.</p>';
+}
 
-  if (statWorkDays) statWorkDays.textContent = totalDays;
-  if (statLateCount) statLateCount.textContent = lateCount;
-  if (statAbsentCount) statAbsentCount.textContent = absentCount;
-  if (statWorkHours) statWorkHours.textContent = Math.floor(totalMinutes / 60);
+function renderDetailCalendar(){
+  const grid=detailById("detailCalendarGrid");
+  if(viewMode!=="monthly") return;
+  const group=new Map();
+  for(const r of currentAttendanceRecords){
+    if(!group.has(r.work_date)) group.set(r.work_date,[]);
+    group.get(r.work_date).push(r);
+  }
+  const today=detailKstIso(new Date().toISOString()).slice(0,10);
+  const first=new Date(selectedYear,selectedMonth,1).getDay();
+  const days=new Date(selectedYear,selectedMonth+1,0).getDate();
+  let html=["일","월","화","수","목","금","토"].map((d,i)=>`<div class="detail-calendar-weekday weekday-${i}">${d}</div>`).join("");
+  for(let i=0;i<first;i++)html+='<div class="detail-calendar-blank" aria-hidden="true"></div>';
+  for(let day=1;day<=days;day++){
+    const date=toLocalDateKey(selectedYear,selectedMonth,day), rows=group.get(date)||[];
+    const note=dailyNotes.get(date), leave=note?.dayType==="annual_leave";
+    const hasIn=rows.some(r=>r.check_in_time), late=rows.some(r=>["late","지각"].includes(r.status)), absent=rows.some(r=>["absent","미출근"].includes(r.status));
+    const dot=leave?"":late?"late":hasIn?"blue":absent?"absent":"";
+    const timeRows=rows.filter(r=>r.check_in_time||r.check_out_time).map(r=>{
+      const overnight=isDetailOvernight(r);
+      const invalid=Boolean(r.check_out_time && (detailCheckoutOffset(r)===null || !r.check_in_time || Date.parse(r.check_out_time)-Date.parse(r.check_in_time)>86400000 || Date.parse(r.check_out_time)<Date.parse(r.check_in_time)));
+      return `<span class="detail-calendar-times${overnight?" overnight":""}"><span class="detail-calendar-time">${escapeHtml(formatTimeOnly(r.check_in_time)||"—")}</span><span class="detail-calendar-time">${escapeHtml(formatTimeOnly(r.check_out_time)||"—")}${overnight?'<small>익일</small>':""}</span></span>${invalid?'<small class="calendar-invalid">시간 확인</small>':""}`;
+    }).join("");
+    const label=date+" "+(leave?"연차":rows.map(r=>[formatTimeOnly(r.check_in_time),formatTimeOnly(r.check_out_time)].join(" ~ ")).join(", ")||"기록 없음");
+    html+=`<button type="button" class="detail-calendar-day${leave?" leave":""}${date===today?" today":""}" data-calendar-date="${date}" aria-label="${escapeHtml(label)}"><span class="detail-calendar-day-head"><span class="day-number weekday-${(first+day-1)%7}">${day}</span>${dot?`<i class="calendar-legend-dot ${dot}" aria-label="${late?"지각":absent&&!hasIn?"미출근":"출근"}"></i>`:""}</span>${leave?'<span class="calendar-state-label">연차</span>':timeRows|| (absent?'<span class="calendar-state-label absent">미출근</span>':"")}${!leave&&note?.content?`<span class="detail-day-note" title="${escapeHtml(note.content)}">메모</span>`:""}</button>`;
+  }
+  for(let i=0;i<(7-(first+days)%7)%7;i++)html+='<div class="detail-calendar-blank" aria-hidden="true"></div>';
+  grid.innerHTML=html;
+}
+
+function openCalendarDate(date) {
+  if(!detailCalendarReady) return;
+  dailyNoteDate.value=date; syncDailyNoteEditor();
+  if(dailyNotes.get(date)?.dayType==="annual_leave" && !confirm("이 날짜는 연차입니다. 출퇴근 기록을 저장하면 연차 표시가 해제됩니다. 계속하시겠습니까?"))return;
+  const rows=currentAttendanceRecords.filter(r=>r.work_date===date);
+  let row=rows[0];
+  if(rows.length>1){
+    const chosen=prompt("수정할 기록 번호를 선택하세요.\n"+rows.map((r,i)=>`${i+1}. ${formatTimeOnly(r.check_in_time)||"—"} ~ ${formatTimeOnly(r.check_out_time)||"—"} (기록 #${r.id})`).join("\n"),"1");
+    if(chosen===null || !/^\d+$/.test(chosen)||!rows[Number(chosen)-1])return;
+    row=rows[Number(chosen)-1];
+  }
+  openDetailAttendanceModal(date,row?.id||"");
+}
+
+let detailHistorySequence=0;
+async function loadDetailHistory(){
+  const seq=++detailHistorySequence, body=detailById("detailHistoryBody"), more=detailById("detailMoreHistory");
+  more.disabled=true;
+  try{
+    const {data,error}=await supabase.from("attendance_edit_history").select("id,work_date,old_check_in_time,new_check_in_time,old_check_out_time,new_check_out_time,old_status,new_status,edit_type,edit_reason,memo,editor_name,created_at").eq("user_id",targetUserId).order("created_at",{ascending:false}).limit(detailHistoryLimit+1);
+    if(seq!==detailHistorySequence)return;
+    if(error)throw error;
+    const rows=data||[]; more.hidden=rows.length<=detailHistoryLimit;
+    const when=v=>v?detailKstIso(v).slice(0,16).replace("T"," "):"—";
+    const status=v=>({working:"근무중",done:"퇴근완료",normal:"정상",late:"지각",absent:"미출근",early_leave:"조퇴"})[v]||v||"—";
+    body.innerHTML=rows.slice(0,detailHistoryLimit).map(r=>{
+      const changes=[];
+      if(r.old_check_in_time!==r.new_check_in_time)changes.push("출근 "+when(r.old_check_in_time)+" → "+when(r.new_check_in_time));
+      if(r.old_check_out_time!==r.new_check_out_time)changes.push("퇴근 "+when(r.old_check_out_time)+" → "+when(r.new_check_out_time));
+      if(r.old_status!==r.new_status)changes.push("상태 "+status(r.old_status)+" → "+status(r.new_status));
+      return `<tr><td>${escapeHtml(when(r.created_at))}</td><td>${escapeHtml(r.work_date||"—")}</td><td><strong>${escapeHtml(r.edit_type||"기록 수정")}</strong><small>${escapeHtml(changes.join(" / ")||"기록 확인")}</small></td><td>${escapeHtml(r.edit_reason||"—")}${r.memo?`<small>${escapeHtml(r.memo)}</small>`:""}</td><td>${escapeHtml(r.editor_name||"—")}</td></tr>`;
+    }).join("")||'<tr><td colspan="5">등록된 출퇴근 수정 이력이 없습니다.</td></tr>';
+  }catch(e){if(seq!==detailHistorySequence)return;console.error(e);body.innerHTML='<tr><td colspan="5">수정 이력을 불러오지 못했습니다.</td></tr>';more.hidden=false;}
+  finally{if(seq===detailHistorySequence)more.disabled=false;}
 }
 
 function getRecentAttendanceDateKeys(
@@ -2437,9 +2543,6 @@ async function saveEmployeeProfile(
         app_role:
           appRole,
 
-        attendance_exempt:
-          attendanceExempt,
-
         status:
           nextStatus,
         memo,
@@ -2449,6 +2552,7 @@ async function saveEmployeeProfile(
       currentEmployeeData
     );
 
+    await loadAndRenderEmployeeAssignments();
     updateAccountStatusButton();
     closeEmployeeEditModal();
 
@@ -3248,6 +3352,7 @@ async function toggleEmployeeStatus() {
       currentEmployeeData
     );
 
+    await loadAndRenderEmployeeAssignments();
     updateAccountStatusButton();
 
     alert(
@@ -3270,6 +3375,14 @@ async function toggleEmployeeStatus() {
 }
 
 function setupEventListeners() {
+  detailById("detailCalendarGrid").addEventListener("click",e=>{
+    const button=e.target.closest("[data-calendar-date]");
+    if(button)openCalendarDate(button.dataset.calendarDate);
+  });
+  detailById("detailScheduleAssign").addEventListener("click",openRegionEditModal);
+  detailById("detailMemoEdit").addEventListener("click",async()=>{await openEmployeeEditModal(); editEmployeeMemo?.focus();});
+  detailById("detailMoreHistory").addEventListener("click",()=>{detailHistoryLimit+=20;void loadDetailHistory();});
+  toggleAttendanceRowsBtn?.addEventListener("click",()=>{attendanceExpanded=!attendanceExpanded;renderAttendanceTable(currentAttendanceRecords);});
   /* 월간·연간·직접 기간 탭 */
 
   viewTabBtns.forEach((button) => {
@@ -3301,6 +3414,7 @@ function setupEventListeners() {
               "flex";
           }
 
+          await fetchAndRenderAttendance();
           return;
         }
 
@@ -3410,7 +3524,7 @@ function setupEventListeners() {
       attendanceExpanded = false;
       await fetchAndRenderAttendance();
 
-      handlePrintTableOnly();
+      if(detailCalendarReady) handlePrintTableOnly();
     }
   );
 
@@ -3419,7 +3533,10 @@ function setupEventListeners() {
 
   btnExcelPrint?.addEventListener(
     "click",
-    handlePrintTableOnly
+    async () => {
+      if(viewMode!=="monthly"){btnViewMonthly.click();return;}
+      if(detailCalendarReady)handlePrintTableOnly();
+    }
   );
 
 

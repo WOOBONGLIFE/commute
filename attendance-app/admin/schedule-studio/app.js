@@ -1,5 +1,5 @@
-import { DEFAULT_SHIFTS, clone, dayNumber, plusDays, monthDays, parseDelimited, candidate, matchShift, fromShift, validateDay, validateRule, profileErrors, effectiveDay, csvExport, suggestedDate, suggestedShifts } from './core.js';
-import { detectGrid, readCells, stopReader } from './image-reader.js';
+import { DEFAULT_SHIFTS, clone, dayNumber, plusDays, monthDays, parseDelimited, candidate, matchShift, fromShift, validateDay, validateRule, profileErrors, effectiveDay, csvExport, suggestedDate, suggestedShifts } from './core.js?v=58';
+import { detectGrid, readCells, stopReader } from './image-reader.js?v=58';
 const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const fresh = () => ({ schemaVersion: 1, shifts: clone(DEFAULT_SHIFTS), rule: null, days: {}, revision: 0 });
@@ -74,8 +74,8 @@ function showSource(i) { const c = candidates[i]; $('cropViewer').hidden = false
 function imagePoint(event) { const box = $('sourceCanvas').getBoundingClientRect(); return { x: Math.max(0, Math.min(source.width, (event.clientX - box.left) * source.width / box.width)), y: Math.max(0, Math.min(source.height, (event.clientY - box.top) * source.height / box.height)) }; }
 function drawImage() { if (!source.width) return; const canvas = $('sourceCanvas'); canvas.width = source.width; canvas.height = source.height; const ctx = canvas.getContext('2d'); ctx.drawImage(source, 0, 0); ctx.strokeStyle = '#2263e9'; ctx.lineWidth = Math.max(2, source.width / 550); for (const x of grid.xs) { ctx.beginPath(); ctx.moveTo(x, grid.ys[0] ?? 0); ctx.lineTo(x, grid.ys.at(-1) ?? source.height); ctx.stroke(); } for (const y of grid.ys) { ctx.beginPath(); ctx.moveTo(grid.xs[0] ?? 0, y); ctx.lineTo(grid.xs.at(-1) ?? source.width, y); ctx.stroke(); } if (crop) { ctx.strokeStyle = '#ed8c23'; ctx.strokeRect(crop.left, crop.top, crop.right - crop.left, crop.bottom - crop.top); } $('gridInfo').textContent = `${Math.max(0, grid.ys.length - 1)}행 · ${Math.max(0, grid.xs.length - 1)}열`; $('gridXs').value = grid.xs.join(','); $('gridYs').value = grid.ys.join(','); if (grid.xs.length > 1) $('gridCols').value = grid.xs.length - 1; if (grid.ys.length > 1) $('gridRows').value = grid.ys.length - 1; }
 async function loadImage(file) {
-  if (busy) return; if (!file || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) throw Error('PNG, JPG, WEBP 이미지를 선택하세요.'); if (file.size > 15 * 1024 * 1024) throw Error('15MB 이하 이미지를 선택하세요.');
-  const image = await createImageBitmap(file); if (image.width * image.height > 24000000) { image.close(); throw Error('이미지가 너무 큽니다. 2400만 픽셀 이하로 줄여주세요.'); } source.width = image.width; source.height = image.height; const ctx = source.getContext('2d'); ctx.fillStyle = 'white'; ctx.fillRect(0, 0, source.width, source.height); ctx.drawImage(image, 0, 0); image.close(); grid = detectGrid(source); crop = null; $('imageTools').hidden = false; $('gridConfirmed').checked = false; clearImports(); drawImage(); $('ocrStatus').textContent = grid.xs.length > 1 && grid.ys.length > 1 ? '표 경계 후보를 찾았습니다. 선과 칸이 일치하는지 확인하세요.' : '표 선을 충분히 찾지 못했습니다. 표 영역을 드래그하고 균등 분할을 사용하세요.';
+  if (busy) return; if (!file || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) throw Error('PNG, JPG, WEBP 이미지를 선택하세요.'); if (file.size > 5 * 1024 * 1024) throw Error('5MB 이하 이미지를 선택하세요.');
+  const image = await createImageBitmap(file); if (image.width * image.height > 12000000) { image.close(); throw Error('이미지가 너무 큽니다. 1200만 픽셀 이하로 줄여주세요.'); } const scale=Math.min(1,1800/image.width,1600/image.height);source.width=Math.max(1,Math.round(image.width*scale));source.height=Math.max(1,Math.round(image.height*scale)); const ctx = source.getContext('2d'); ctx.fillStyle = 'white'; ctx.fillRect(0, 0, source.width, source.height); ctx.drawImage(image, 0, 0, source.width,source.height); image.close(); grid = detectGrid(source); crop = null; $('imageTools').hidden = false; $('gridConfirmed').checked = false; clearImports(); drawImage(); $('ocrStatus').textContent = grid.xs.length > 1 && grid.ys.length > 1 ? '표 경계 후보를 찾았습니다. 선과 칸이 일치하는지 확인하세요.' : '표 선을 충분히 찾지 못했습니다. 표 영역을 드래그하고 균등 분할을 사용하세요.';
 }
 function readJobs() {
   const rows = grid.ys.length - 1, cols = grid.xs.length - 1; if (rows < 1 || cols < 1) throw Error('표 경계를 먼저 설정하세요.'); const num = id => Number($(id).value); const jobs = [];
@@ -86,9 +86,18 @@ function readJobs() {
     for (let r = first; r < rows; r++) { const cells = {}; for (const [field, c] of Object.entries(mapping)) if (c >= 0) cells[field] = { r, c }; jobs.push({ cells }); }
   } else {
     if (!$('continuous').checked) throw Error('첫 칸부터 날짜가 하루씩 이어지는지 확인하세요.'); const r = num('employeeRow') - 1, c = num('firstCol') - 1, n = num('matrixCount'), start = $('matrixStart').value; dayNumber(start); if (r < 0 || r >= rows || c < 0 || c + n > cols || n < 1 || n > 31 || ![r, c, n].every(Number.isInteger)) throw Error('직원 행, 시작 열, 날짜 수를 확인하세요.'); for (let i = 0; i < n; i++)jobs.push({ date: plusDays(start, i), cells: { code: { r, c: c + i } } });
-  } if (jobs.length > 62) throw Error('한 번에 최대 62행을 읽을 수 있습니다. 표 영역을 줄여주세요.'); return jobs;
+  } if (jobs.reduce((n,j)=>n+Object.keys(j.cells).length,0)>120) throw Error('한 번에 120칸 이하로 나누거나 표준 CSV를 사용하세요.'); return jobs;
 }
-function setBusy(value) { busy = value; document.body.classList.toggle('working', value); for (const id of ['readImage', 'imageFile', 'autoGrid', 'rotate', 'uniformGrid', 'applyGrid', 'employee', 'month', 'place', 'save', 'demo', 'connect']) $(id).disabled = value; $('cancelOcr').hidden = !value; $('ocrProgress').hidden = !value; renderCalendar(); }
+function setBusy(value,ocr=false) {
+  busy=value; document.body.classList.toggle('working',value);
+  for(const id of ['readImage','imageFile','autoGrid','rotate','uniformGrid','applyGrid','employee','month','place','save','demo','connect','assignOthers']) $(id).disabled=value||(id==='connect'&&!!backend);
+  $('cancelOcr').hidden=!(value&&ocr); $('ocrProgress').hidden=!(value&&ocr);
+  renderCalendar();
+}
+// Prevent other draft edits during async operations, including paste, rule and backup changes.
+for(const event of ['click','change','input','submit','keydown','drop'])document.addEventListener(event,e=>{
+ if(busy && e.target.closest?.('.schedule-studio') && !e.target.closest('#cancelOcr,#stdCancel')){e.preventDefault();e.stopImmediatePropagation();}
+},true);
 function download(name, text, type) { const url = URL.createObjectURL(new Blob([text], { type })); const a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
 function validateBackup(p) {
   if (!p || p.schemaVersion !== 1 || !Array.isArray(p.shifts) || p.shifts.length > 40 || !p.days || typeof p.days !== 'object' || Array.isArray(p.days)) throw Error('지원하지 않는 백업 형식입니다.');
@@ -116,18 +125,18 @@ $('dayForm').onsubmit = e => { e.preventDefault(); const r = cleanRow({ date: ed
 $('inheritDay').onclick = () => { checkpoint(); delete profile.days[editingDate]; renderCalendar(); $('dayDialog').close(); };
 $('undo').onclick = () => { if (history.length) { profile = history.pop(); renderAll(); tell('직전 일정 변경을 되돌렸습니다.'); } };
 $('month').onchange = safe(() => { const next = $('month').value; if (!next) { $('month').value = month; return; } monthDays(next); if (candidates.length && !confirm('가져온 후보를 비우고 조회 월을 바꿀까요?')) { $('month').value = month; return; } month = next; clearImports(); renderCalendar(); renderRule(); $('matrixStart').value = month + '-01'; });
-$('employee').onchange = safe(async () => { const next = $('employee').value; if (!discardQuestion()) { $('employee').value = employeeId; return; } const old = employeeId; employeeId = next; try { await loadProfile(); } catch (e) { employeeId = old; $('employee').value = old; throw e; } });
+$('employee').onchange = safe(async () => { const next = $('employee').value; if (!discardQuestion()) { $('employee').value = employeeId; return; } const old = employeeId; employeeId = next; setBusy(true); try { await loadProfile(); } catch (e) { employeeId = old; $('employee').value = old; throw e; } finally{setBusy(false);} });
 $('place').onchange = () => { for (const c of candidates) { c.reviewed = false; if (c.kind === 'work') c.place = defaultPlace(); } renderCandidates(); };
 $('save').onclick = safe(async () => {
-  if (busy) return; const errors = profileErrors(profile, month); if (errors.length) throw Error(errors.join('\n')); validateBackup(profile);
+  if (busy) return; if(backend)throw Error('운영 배정은 직원·근무지 추가 배정에서 확인 후 저장하세요.'); const errors = profileErrors(profile, month); if (errors.length) throw Error(errors.join('\n')); validateBackup(profile);
   if (!confirm(`${employees.find(x => x.id === employeeId)?.name}의 일정과 반복 규칙을 ${backend ? '서버에' : '현재 브라우저에'} 확정 저장할까요?\n실제 출퇴근 기록은 변경하지 않습니다.`)) return;
-  const next = clone(profile); if (backend) { $('save').disabled = true; try { next.revision = await backend.save(employeeId, profile, baseline.revision); } finally { $('save').disabled = false; } } else { const saved = storageRead(); if (saved.revision !== baseline.revision) throw Error('다른 탭에서 변경되었습니다. 백업을 내보낸 뒤 다시 열어주세요.'); next.revision = baseline.revision + 1; localStorage.setItem(key(), JSON.stringify(next)); }
-  profile = next; baseline = clone(next); history = []; renderCalendar(); tell(backend ? '서버에 일정을 저장했습니다.' : '이 브라우저에 저장했습니다. 다른 기기로 옮기려면 백업을 내보내세요.');
+  const next = clone(profile); if (backend) { setBusy(true); try { next.revision = await backend.save(employeeId, next, baseline.revision); } finally { setBusy(false); } } else { const saved = storageRead(); if (saved.revision !== baseline.revision) throw Error('다른 탭에서 변경되었습니다. 백업을 내보낸 뒤 다시 열어주세요.'); next.revision = baseline.revision + 1; localStorage.setItem(key(), JSON.stringify(next)); }
+  profile = next; baseline = clone(next); history = []; renderCalendar(); tell(backend ? '서버에 일정 초안을 확정 저장했습니다. 운영 전환 여부는 배정 화면에서 확인하세요.' : '이 브라우저에 저장했습니다. 다른 기기로 옮기려면 백업을 내보내세요.');
 });
 $('exportCsv').onclick = () => download(`schedule-${month}.csv`, csvExport(profile, month), 'text/csv;charset=utf-8');
 $('exportJson').onclick = () => download(`schedule-backup-${employeeId}.json`, JSON.stringify({ employeeId, employeeName: employees.find(x => x.id === employeeId)?.name, profile }, null, 2), 'application/json');
 $('importJson').onchange = safe(async e => { const file = e.target.files[0]; e.target.value = ''; if (!file) return; if (file.size > 5 * 1024 * 1024) throw Error('백업은 5MB 이하로 선택하세요.'); const data = JSON.parse(await file.text()), p = validateBackup(data.profile || data); if (!confirm(`이 백업을 현재 직원에게 적용할까요?\n백업 직원: ${data.employeeName || '표시 없음'}\n현재 직원: ${employees.find(x => x.id === employeeId)?.name}\n아직 저장하지 않습니다.`)) return; checkpoint(); p.revision = baseline.revision; profile = p; clearImports(); renderAll(); });
-$('readPaste').onclick = safe(() => { if (!$('pasteText').value.trim()) throw Error('표를 붙여넣으세요.'); const data = parseDelimited($('pasteText').value); if ($('hasHeader').checked) data.shift(); if (data.length > 1000) throw Error('한 번에 1000행 이하를 가져오세요.'); const map = { date: 'pasteDate', code: 'pasteCode', start: 'pasteStart', end: 'pasteEnd', next: 'pasteNext' }; newCandidates(data.map(row => ({ raw: Object.fromEntries(Object.entries(map).map(([key, id]) => [key, row[Number($(id).value) - 1] || ''])) }))); });
+$('readPaste').onclick = safe(() => { if ($('pasteText').value.length>100000) throw Error('표가 너무 큽니다.'); if (!$('pasteText').value.trim()) throw Error('표를 붙여넣으세요.'); const data = parseDelimited($('pasteText').value); if ($('hasHeader').checked) data.shift(); if (data.length > 62) throw Error('한 번에 62행 이하로 나누어 가져오세요.'); const map = { date: 'pasteDate', code: 'pasteCode', start: 'pasteStart', end: 'pasteEnd', next: 'pasteNext' }; newCandidates(data.map(row => ({ raw: Object.fromEntries(Object.entries(map).map(([key, id]) => [key, row[Number($(id).value) - 1] || ''])) }))); });
 $('candidateFilter').onchange = renderCandidates;
 $('candidates').onchange = e => { const tr = e.target.closest('[data-candidate]'); if (!tr) return; const c = candidates[Number(tr.dataset.candidate)], field = e.target.dataset.cfield; if (field === 'shift') { if (e.target.value === 'original') { const old = candidate(c.raw, month, profile.shifts, defaultPlace()); Object.assign(c, old, { selected: c.selected }); } else if (e.target.value === 'custom') { c.kind = 'work'; c.place = defaultPlace(); c.label = c.label || '근무'; c.reviewed = false; } else applyChosenShift(c, e.target.value); } else if (field === 'selected' || field === 'reviewed') c[field] = e.target.checked; else if (['date', 'start', 'end', 'nextDay', 'label'].includes(field)) { c[field] = field === 'nextDay' ? e.target.checked : e.target.value; if (field !== 'date' && c.kind === 'unknown') { c.kind = 'work'; c.place = defaultPlace(); c.label = c.label || '근무'; } c.reviewed = false; } renderCandidates(); };
 $('candidates').onclick = e => { const tr = e.target.closest('[data-candidate]'), b = e.target.closest('button'); if (!tr || !b) return; const c = candidates[Number(tr.dataset.candidate)]; if (b.dataset.source !== undefined) { showSource(Number(b.dataset.source)); return; } if (b.dataset.suggest) { applyChosenShift(c, b.dataset.suggest); } else if (b.dataset.suggestDate) { c.date = b.dataset.suggestDate; c.reviewed = false; } else if (b.dataset.altField) { const field = b.dataset.altField, value = b.dataset.altValue; if (field === 'date') { c.date = candidate({ date: value }, month, profile.shifts, defaultPlace()).date; } else if (field === 'code') { const shift = matchShift(value, profile.shifts); if (shift) { if (shift.kind === 'off') { if (c.start || c.end) { c.notes.push('휴무와 시간이 충돌합니다. 직접 근무 또는 휴무를 선택하세요.'); } else applyChosenShift(c, shift.id); } else { c.label = shift.name; c.kind = 'work'; c.place = defaultPlace(); if (!String(c.raw.start || '').trim() && !String(c.raw.end || '').trim()) applyChosenShift(c, shift.id); } } } else if (field === 'start' || field === 'end') { const parsed = candidate({ date: c.date, code: c.raw.code, start: field === 'start' ? value : c.start, end: field === 'end' ? value : c.end }, month, profile.shifts, defaultPlace()); c[field] = parsed[field]; if (c.kind !== 'off') { c.kind = 'work'; c.place = defaultPlace(); c.label = c.label || '근무'; } } c.reviewed = false; c.notes.push('대체 인식 후보를 선택했습니다. 원본을 확인하세요.'); } else return; renderCandidates(); };
@@ -151,40 +160,60 @@ $('uniformGrid').onclick = safe(() => { const r = Number($('gridRows').value), c
 $('applyGrid').onclick = safe(() => { const read = (id, max) => { const a = $(id).value.split(',').map(x => Number(x.trim())); if (a.length < 2 || a.length > 101 || a.some((x, i) => !Number.isFinite(x) || x < 0 || x > max || (i > 0 && x - a[i - 1] < 10))) throw Error('경계는 이미지 범위 안에서 10픽셀 이상 간격의 오름차순이어야 합니다.'); return a; }; grid = { xs: read('gridXs', source.width), ys: read('gridYs', source.height) }; crop = null; $('gridConfirmed').checked = false; drawImage(); });
 $('layout').onchange = () => { const matrix = $('layout').value === 'matrix'; $('listMap').hidden = matrix; $('matrixMap').hidden = !matrix; $('gridConfirmed').checked = false; };
 $('imageTools').addEventListener('change', e => { if (e.target.id !== 'gridConfirmed') $('gridConfirmed').checked = false; });
-$('readImage').onclick = safe(async () => { if (!$('gridConfirmed').checked) throw Error('표 경계와 위치 확인란을 체크하세요.'); const jobs = readJobs(); clearImports(); abort = new AbortController(); setBusy(true); $('ocrProgress').value = 0; $('ocrStatus').textContent = '인식기를 준비하고 있습니다. 첫 실행은 시간이 걸릴 수 있습니다.'; try { const items = await readCells(source, grid, jobs, (done, total) => { $('ocrProgress').value = done / total * 100; $('ocrStatus').textContent = `${done}/${total}행 인식 중`; }, abort.signal, profile.shifts, month); newCandidates(items); $('ocrStatus').textContent = '인식 완료. 원본 칸과 후보를 확인하세요.'; } catch (e) { $('ocrStatus').textContent = abort.signal.aborted ? '인식을 취소했습니다.' : '인식 실패: ' + e.message; if (!abort.signal.aborted) throw e; } finally { setBusy(false); await stopReader(); } });
-$('cancelOcr').onclick = () => { abort?.abort(); $('ocrStatus').textContent = '현재 칸 처리 후 취소합니다.'; };
+$('readImage').onclick = safe(async () => { if (!$('gridConfirmed').checked) throw Error('표 경계와 위치 확인란을 체크하세요.'); const jobs = readJobs(); clearImports(); abort = new AbortController(); setBusy(true,true); $('ocrProgress').value = 0; $('ocrStatus').textContent = '인식기를 준비하고 있습니다. 첫 실행은 시간이 걸릴 수 있습니다.'; try { const items = await readCells(source, grid, jobs, (done, total) => { $('ocrProgress').value = done / total * 100; $('ocrStatus').textContent = `${done}/${total}행 인식 중`; }, abort.signal, profile.shifts, month); newCandidates(items); $('ocrStatus').textContent = '인식 완료. 원본 칸과 후보를 확인하세요.'; } catch (e) { $('ocrStatus').textContent = abort.signal.aborted ? '인식을 취소했습니다.' : '인식 실패: ' + e.message; if (!abort.signal.aborted) throw e; } finally { await stopReader(); setBusy(false); } });
+$('cancelOcr').onclick = () => { abort?.abort(); $('ocrStatus').textContent = '인식을 취소하는 중입니다.'; };
 $('demo').onclick = () => { if (!discardQuestion()) return; if (backend) { tell('운영 연결 중에는 테스트 데이터를 넣지 않습니다. 새 탭에서 로컬 모드로 열어주세요.'); return; } checkpoint(); profile = fresh(); month = '2026-12'; $('month').value = month; profile.rule = { mode: 'cycle', from: '2026-12-01', to: null, anchor: '2026-12-01', sequence: ['day', 'day', 'night', 'off', 'off'], place: defaultPlace(), weekdays: [], shift: 'day', other: 'off' }; profile.days['2026-12-12'] = fromShift(profile.shifts.find(s => s.id === 'off'), '2026-12-12', ''); clearImports(); renderAll(); tell('가상 교대 일정입니다. 날짜를 눌러 수정하거나 입력 방식을 바꿔보세요.'); };
 $('connect').onclick = safe(async () => {
-  if (!discardQuestion()) return; const { connect } = await import('./supabase-adapter.js'); const client = await connect(); const [users, workplaces] = await Promise.all([client.employees(), client.places()]); if (!users.length || !workplaces.length) throw Error('활성 직원 또는 근무지가 없습니다.'); const first = await client.load(users[0].id); backend = client; employees = users; places = workplaces; employeeId = employees[0].id; profile = first; baseline = clone(first); history = []; clearImports(); syncPeople(); renderAll(); $('modeBadge').textContent = '관리자 서버 연결'; $('connect').textContent = '운영 연결됨'; $('connect').disabled = true; $('storageNote').textContent = '새 일정 전용 테이블에 저장합니다. 기존 출퇴근 판정 함수는 별도 연결 전까지 이 일정을 사용하지 않습니다.';
+  if (busy||backend||!discardQuestion()) return; setBusy(true); try { const { connect } = await import('./supabase-adapter.js'); const client = await connect(); const [users, workplaces] = await Promise.all([client.employees(), client.places()]); if (!users.length || !workplaces.length) throw Error('활성 직원 또는 근무지가 없습니다.'); const first = await client.load(users[0].id); backend = client; employees = users; places = workplaces; employeeId = employees[0].id; profile = first; baseline = clone(first); history = []; clearImports(); syncPeople(); renderAll(); $('modeBadge').textContent = '관리자 서버 연결'; $('connect').textContent = '운영 연결됨'; $('connect').disabled = true; $('connect').dataset.connected='true'; $('assignOthers').hidden=false; $('save').hidden=true; $('storageNote').textContent = '운영 연결에서는 달력이 미리보기입니다. 직원·근무지 추가 배정에서 기존 시간대를 확인하고 저장하세요. 개별 날짜 수정은 출퇴근 시간 관리에서 가능합니다.'; } finally {setBusy(false);}
+});
+$('assignOthers').onclick=safe(async()=>{
+ if(!backend)throw Error('운영 계정을 먼저 연결하세요.');
+ if(profileErrors(profile,month).length)throw Error('달력의 오류를 먼저 해결하세요.');
+ const {openScheduleAssignment}=await import('../../public/js/admin-work-schedules.js?v=58');
+ await openScheduleAssignment({profile:clone(profile),month,selectedPlace:defaultPlace(),onDone:async(ids)=>{
+   if(ids.map(String).includes(String(employeeId)))await loadProfile();
+   tell('대상 직원의 새 일정이 저장되었습니다. 출퇴근 시간 관리에서도 확인할 수 있습니다.');
+ }});
 });
 window.addEventListener('beforeunload', e => { if (dirty() || busy) { e.preventDefault(); e.returnValue = ''; } });
 $('month').value = month; $('matrixStart').value = month + '-01'; syncPeople(); loadProfile().catch(e => { tell(e.message); renderAll(); });
 
-// 경량 표준 근무표 분석 모듈 (기존 저장·배정 기능 유지)
-import('./document-panel.js?v=standard-2').then(({ mountDocumentPanel }) => mountDocumentPanel({
-  isBusy: () => busy,
-  setBusy: value => setBusy(value),
-  employeeName: () => employees.find(x => String(x.id) === String(employeeId))?.name || '선택 직원',
-  addShifts: (rows) => {
-    if (busy) throw Error('일정 처리 중입니다.');
-    const name = employees.find(x => String(x.id) === String(employeeId))?.name || '선택 직원';
-    const add = [];
-    for (const r of rows) {
-      const shift = { id: 'doc_' + Date.now() + '_' + add.length, name: r.name.trim(), aliases: [], start: r.start, end: r.end, nextDay: !!r.nextDay };
-      const errs = validateDay(fromShift(shift, '2026-01-01', defaultPlace()));
-      if (errs.length) throw Error(shift.name + ': ' + errs.join(' / '));
-      const same = [...profile.shifts, ...add].find(s => s.name === shift.name);
-      if (same) { if (same.kind !== 'off' && same.start === shift.start && same.end === shift.end && !!same.nextDay === shift.nextDay) continue; throw Error('같은 이름의 다른 근무시간이 있습니다. 근무명을 변경하세요: ' + shift.name); }
-      add.push(shift);
-    }
-    if (profile.shifts.length + add.length > 40) throw Error('근무 유형은 최대 40개입니다.');
-    if (!add.length) return '동일한 근무 유형이 이미 있습니다.';
-    if (!confirm(name + '의 일정 초안에 근무 유형 ' + add.length + '개를 추가할까요? 휴게시간·인원·교대 날짜는 아직 저장하지 않으며 기존 일정은 변경하지 않습니다.')) return '추가를 취소했습니다.';
-    checkpoint(); profile.shifts.push(...add); renderShifts(); renderCalendar(); $('shiftConfirmed').checked = false;
-    return add.length + '개 근무 유형이 초안에 추가되었습니다. 반복 규칙과 근무 날짜를 확인한 뒤 기존 확정 저장 버튼을 사용하세요.';
-  },
-  addDaily: (rows) => {
-    if (busy) throw Error('일정 처리 중입니다.');
-    newCandidates(rows.map(r => ({ raw: { date: r.date, code: r.code, start: r.start, end: r.end, next: r.next } })));
+// 표준 양식은 근무 유형만 먼저 검토, 이후 반복 규칙/날짜/직원 배정은 별도 확인.
+import('./document-panel.js?v=58').then(({mountDocumentPanel})=>mountDocumentPanel({
+ isBusy:()=>busy, setBusy:value=>setBusy(value),
+ employeeKey:()=>String(employeeId), employeeName:()=>employees.find(x=>String(x.id)===String(employeeId))?.name||'선택 직원',
+ addShifts:rows=>{
+  if(busy)throw Error('일정 처리 중입니다.');
+  const staged=[], ids=[];
+  for(const r of rows){
+   if(r.kind==='off'){ids.push('off');continue;}
+   const shift={id:'doc_'+Date.now()+'_'+staged.length,name:r.name.trim(),aliases:[],start:r.start,end:r.end,nextDay:!!r.nextDay};
+   const errs=validateDay(fromShift(shift,'2026-01-01',defaultPlace()));if(errs.length)throw Error(shift.name+': '+errs.join(' / '));
+   const sameTime=x=>x.kind!=='off'&&x.start===shift.start&&x.end===shift.end&&!!x.nextDay===shift.nextDay;
+   let pool=[...profile.shifts,...staged];
+   let same=pool.find(x=>x.name===shift.name&&sameTime(x));
+   if(same){ids.push(same.id);continue;}
+   if(pool.some(x=>x.name===shift.name))shift.name=(r.role? r.role+' · ':'')+shift.name+' '+r.start+'–'+(r.nextDay?'익일 ':'')+r.end;
+   shift.name=shift.name.slice(0,50);
+   let fallback=shift.name;
+   for(let i=2;pool.some(x=>x.name===shift.name&&!sameTime(x));i++)shift.name=fallback.slice(0,45)+' '+i;
+   same=pool.find(x=>x.name===shift.name&&sameTime(x));
+   if(same){ids.push(same.id);continue;}
+   staged.push(shift);ids.push(shift.id);
   }
-})).catch(error => console.error('복합 문서 분석 모듈 초기화 실패', error));
+  if(profile.shifts.length+staged.length>40)throw Error('근무 유형은 최대 40개입니다.');
+  if(!confirm('선택한 '+rows.length+'행을 현재 직원의 근무 유형으로 준비할까요? 기존 시간대·출퇴근 기록은 변경하지 않습니다.'))return null;
+  if(staged.length){checkpoint();profile.shifts.push(...staged);renderShifts();renderCalendar();$('shiftConfirmed').checked=false;}
+  return {message:'새 유형 '+staged.length+'개 · 기존 유형 '+(ids.length-staged.length)+'개 연결. 반복 규칙을 직접 확인하세요.',ids};
+ },
+ prepareRule:(ids,mode)=>{
+  if(busy||!ids.length||ids.some(id=>!profile.shifts.some(s=>s.id===id)))throw Error('현재 직원에서 근무 유형을 먼저 추가하세요.');
+  if(mode==='weekly'&&(ids.length!==1||ids[0]==='off'))throw Error('고정 요일은 근무 유형 하나만 선택하세요.');
+  if(mode==='cycle'&&ids.length>62)throw Error('교대 순서는 62일 이하로 구성하세요.');
+  document.querySelector('[data-tab="rule"]').click();$('ruleMode').value=mode;toggleRule();
+  $('ruleFrom').value=month+'-01';$('ruleTo').value=monthDays(month).at(-1);$('ruleForever').checked=false;$('ruleTo').disabled=false;$('cycleAnchor').value=month+'-01';
+  if(mode==='weekly')$('weeklyShift').value=ids[0];
+  else{sequence=ids.slice();renderSequence();}
+  $('shiftConfirmed').checked=false;$('pane-rule').scrollIntoView({block:'start',behavior:'smooth'});
+ }
+})).catch(error=>{console.error('표준 문서 초기화 실패',error);tell('표준 문서 읽기 기능을 불러오지 못했습니다. 파일 업데이트를 확인하세요.');});
