@@ -137,6 +137,10 @@ const detailEditCheckOut =
     "detailEditCheckOut"
   );
 
+const detailEditCheckoutDay = document.getElementById("detailEditCheckoutDay");
+const detailEditDayHint = document.getElementById("detailEditDayHint");
+const detailEditWorkDate = document.getElementById("detailEditWorkDate");
+
 const detailEditStatus =
   document.getElementById(
     "detailEditStatus"
@@ -162,11 +166,31 @@ let attendanceExpanded = false;
 let selectedDetailAttendance = null;
 let selectedDetailAttendanceDate = null;
 
-function formatTimeOnly(timeString) {
-  if (!timeString) return "00:00";
-  const date = new Date(timeString);
-  if (Number.isNaN(date.getTime())) return "00:00";
-  return date.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false });
+// Attendance always uses Korean calendar dates, not the administrator device timezone.
+function detailKstIso(value) {
+  if (!value) return "";
+  const ms = new Date(value).getTime();
+  return Number.isFinite(ms) ? new Date(ms + 9 * 3600000).toISOString() : "";
+}
+function detailAddDays(dateValue, days) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateValue || "")) return "";
+  const date = new Date(dateValue + "T00:00:00Z");
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0,10) !== dateValue) return "";
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0,10);
+}
+function detailCheckoutOffset(record) {
+  if (!record?.check_out_time) return 0;
+  const day = detailKstIso(record.check_out_time).slice(0,10);
+  if (day === record.work_date) return 0;
+  if (day === detailAddDays(record.work_date,1)) return 1;
+  return null; // A legacy multi-day record must be corrected explicitly.
+}
+function isDetailOvernight(record) {
+  return detailCheckoutOffset(record) === 1;
+}
+function formatTimeOnly(value) {
+  return detailKstIso(value).slice(11,16) || "00:00";
 }
 
 function calcWorkMinutes(checkIn, checkOut) {
@@ -1023,6 +1047,8 @@ function renderAttendanceTable(
               )
             : "";
 
+        const overnight = isDetailOvernight(record);
+        const invalidSpan = Boolean(record?.check_out_time && detailCheckoutOffset(record) === null);
         const workTime =
           isAnnualLeave
             ? "연차"
@@ -1062,7 +1088,7 @@ function renderAttendanceTable(
               ${getKoreanDayOfWeek(dateKey)}
             </td>
 
-            <td>
+            <td class="${!isAnnualLeave && overnight ? "detail-overnight-cell" : ""}">
               ${
                 isAnnualLeave
                   ? `
@@ -1070,7 +1096,7 @@ function renderAttendanceTable(
                       연차
                     </strong>
                   `
-                  : escapeHtml(workTime)
+                  : escapeHtml(workTime) + (overnight ? ' <span class="detail-nextday-badge">익일</span>' : invalidSpan ? ' <span class="detail-invalid-badge">퇴근일 확인</span>' : "")
               }
             </td>
 
@@ -1127,28 +1153,8 @@ function renderAttendanceTable(
   );
 }
 
-function getAttendanceInputTime(
-  value
-) {
-  if (!value) {
-    return "";
-  }
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return "";
-  }
-
-  return [
-    String(
-      date.getHours()
-    ).padStart(2, "0"),
-
-    String(
-      date.getMinutes()
-    ).padStart(2, "0"),
-  ].join(":");
+function getAttendanceInputTime(value) {
+  return detailKstIso(value).slice(11,16);
 }
 
 attendanceEditCloseBtn
@@ -1182,43 +1188,44 @@ attendanceEditModal
     }
   );
   
-function normalizeDetailStatus(
-  status
-) {
-  const statusMap = {
-    정상: "completed",
-    퇴근완료: "completed",
-    근무중: "working",
-    지각: "late",
-    미출근: "absent",
-    위치오류: "location_error",
+function normalizeDetailStatus(status, record) {
+  const aliases = {
+    정상: "normal", 퇴근완료: "done", completed: "done",
+    근무중: "working", 지각: "late", 미출근: "absent",
+    결근: "absent", 위치오류: "location_error", 조퇴: "early_leave"
   };
-
-  return (
-    statusMap[status] ||
-    status ||
-    "working"
-  );
+  const normalized = aliases[status] || status || "working";
+  if (normalized === "working" && record?.check_out_time) return "done";
+  return ["working","done","normal","late","absent","location_error","early_leave"].includes(normalized)
+    ? normalized : (record?.check_out_time ? "done" : "working");
 }
 
-function createDetailDateTime(
-  dateValue,
-  timeValue
-) {
-  if (!dateValue || !timeValue) {
-    return null;
-  }
-
-  const date = new Date(
-    `${dateValue}T${timeValue}:00`
-  );
-
-  if (Number.isNaN(date.getTime())) {
-    return null;
-  }
-
-  return date.toISOString();
+function createDetailDateTime(dateValue, timeValue, original = null) {
+  if (!dateValue || !timeValue) return null;
+  if (!detailAddDays(dateValue,0) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(timeValue)) return null;
+  // An unrelated status or memo edit must not round the original seconds/microseconds.
+  if (detailKstIso(original).slice(0,16) === dateValue + "T" + timeValue) return original;
+  return new Date(dateValue + "T" + timeValue + ":00+09:00").toISOString();
 }
+
+function updateDetailCheckoutHint() {
+  if (!selectedDetailAttendanceDate || !detailEditDayHint) return;
+  const offset = detailEditCheckoutDay?.value;
+  if (offset !== "0" && offset !== "1") {
+    const old = detailKstIso(selectedDetailAttendance?.check_out_time).slice(0,10);
+    detailEditDayHint.textContent = "기존 퇴근일: " + (old || "미정") + " · 당일 또는 익일을 직접 선택해 주세요.";
+    return;
+  }
+  const date = detailAddDays(selectedDetailAttendanceDate,Number(offset));
+  detailEditDayHint.textContent = detailEditCheckOut.value
+    ? "저장될 퇴근 일시: " + date + " " + detailEditCheckOut.value + (offset === "1" ? " (익일)" : "")
+    : "퇴근 시간이 비어 있으면 미퇴근으로 저장됩니다.";
+}
+detailEditCheckoutDay?.addEventListener("change",updateDetailCheckoutHint);
+detailEditCheckOut?.addEventListener("input",() => {
+  if (detailEditCheckOut.value && detailEditStatus.value === "working") detailEditStatus.value = "done";
+  updateDetailCheckoutHint();
+});
 
 function openDetailAttendanceModal(
   dateValue,
@@ -1258,11 +1265,12 @@ function openDetailAttendanceModal(
         ?.check_out_time
     );
 
+  const offset = detailCheckoutOffset(selectedDetailAttendance);
+  detailEditCheckoutDay.value = offset === null ? "" : String(offset);
+  detailEditWorkDate.textContent = dateValue;
   detailEditStatus.value =
-    normalizeDetailStatus(
-      selectedDetailAttendance
-        ?.status
-    );
+    normalizeDetailStatus(selectedDetailAttendance?.status, selectedDetailAttendance);
+  updateDetailCheckoutHint();
 
   detailEditReason.value =
     selectedDetailAttendance
@@ -1280,7 +1288,8 @@ function openDetailAttendanceModal(
     "hidden";
 }
 
-function closeDetailAttendanceModal() {
+function closeDetailAttendanceModal(force = false) {
+  if (attendanceEditSaveBtn.disabled && force !== true) return;
   attendanceEditModal.classList.remove(
     "open"
   );
@@ -1295,7 +1304,7 @@ function closeDetailAttendanceModal() {
 
 async function saveDetailAttendance() {
   if (
-    !selectedDetailAttendanceDate
+    !selectedDetailAttendanceDate || attendanceEditSaveBtn.disabled
   ) {
     return;
   }
@@ -1325,16 +1334,30 @@ async function saveDetailAttendance() {
     return;
   }
 
-  if (
-    checkIn &&
-    checkOut &&
-    checkOut < checkIn
-  ) {
-    alert(
-      "퇴근 시간은 출근 시간보다 빠를 수 없습니다."
-    );
-
+  const offset = detailEditCheckoutDay.value;
+  if (checkOut && offset !== "0" && offset !== "1") {
+    alert("퇴근 날짜를 당일 또는 익일로 선택해 주세요.");
     return;
+  }
+  const checkInAt = createDetailDateTime(selectedDetailAttendanceDate, checkIn, selectedDetailAttendance?.check_in_time);
+  const checkOutAt = checkOut ? createDetailDateTime(
+    detailAddDays(selectedDetailAttendanceDate,Number(offset)), checkOut,
+    selectedDetailAttendance?.check_out_time
+  ) : null;
+  if ((checkIn && !checkInAt) || (checkOut && !checkOutAt)) {
+    alert("올바른 출퇴근 시간을 입력해 주세요."); return;
+  }
+  if (checkInAt && checkOutAt) {
+    const hours = (Date.parse(checkOutAt) - Date.parse(checkInAt)) / 3600000;
+    if (hours < 0) { alert("퇴근 시간이 출근보다 빠릅니다. 야간 근무는 익일 퇴근을 선택하세요."); return; }
+    if (hours > 24) { alert("한 번의 출퇴근 기록은 24시간을 초과할 수 없습니다."); return; }
+    if (offset === "1" && Date.parse(checkOutAt) > Date.now()) { alert("미래의 익일 퇴근 시간은 저장할 수 없습니다."); return; }
+  }
+  if (status === "working" && (!checkInAt || checkOutAt)) {
+    alert("근무중은 출근 시간만 있어야 합니다. 퇴근 시간을 입력했다면 퇴근완료로 변경하세요."); return;
+  }
+  if (status === "done" && (!checkInAt || !checkOutAt)) {
+    alert("퇴근완료 상태에는 출근·퇴근 시간이 모두 필요합니다."); return;
   }
 
   if (
@@ -1377,17 +1400,9 @@ async function saveDetailAttendance() {
               ?.workplace_id ??
             null,
 
-          p_check_in_time:
-            createDetailDateTime(
-              selectedDetailAttendanceDate,
-              checkIn
-            ),
+          p_check_in_time: checkInAt,
 
-          p_check_out_time:
-            createDetailDateTime(
-              selectedDetailAttendanceDate,
-              checkOut
-            ),
+          p_check_out_time: checkOutAt,
 
           p_status:
             status,
@@ -1410,7 +1425,7 @@ async function saveDetailAttendance() {
         : "출퇴근 기록이 수정되었습니다."
     );
 
-    closeDetailAttendanceModal();
+    closeDetailAttendanceModal(true);
 
     await fetchAndRenderAttendance();
   } catch (error) {
@@ -1754,6 +1769,10 @@ function openEmployeeAttendancePrint(
               exact;
           }
 
+          .overnight-cell {
+            background: #eae1f7; color:#513683;
+            print-color-adjust: exact; -webkit-print-color-adjust: exact;
+          }
           .attendance-time-pair {
             display: flex;
             align-items: center;
@@ -1910,10 +1929,14 @@ function handlePrintTableOnly() {
         ).toLowerCase()
       );
 
+    const overnight = isDetailOvernight(record);
+    const invalidSpan = Boolean(record?.check_out_time && detailCheckoutOffset(record) === null);
     const timeCellClass =
       isAnnualLeave
         ? "annual-leave-cell"
-        : isLate
+        : overnight
+          ? "overnight-cell"
+          : isLate
           ? "late-cell"
           : "";
 
@@ -1968,7 +1991,7 @@ function handlePrintTableOnly() {
                   <span>
                     ${escapeHtml(
                       checkOutText
-                    )}
+                    )}${overnight ? " (익일)" : invalidSpan ? " (날짜 확인)" : ""}
                   </span>
                 </div>
               `

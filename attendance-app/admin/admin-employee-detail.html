@@ -15,12 +15,12 @@
   <link rel="stylesheet" href="../public/css/common.css" />
   <link rel="stylesheet" href="../public/css/pc.css" />
   <link rel="stylesheet" href="../public/css/admin.css" />
-  <link rel="stylesheet" href="../public/css/admin-employee-detail.css?v=51" />
+  <link rel="stylesheet" href="../public/css/admin-employee-detail.css?v=56-nextday" />
 
   <link rel="stylesheet" href="../public/css/admin-region-assignment.css?v=1" />
 </head>
 
-<body data-admin-page="employees">
+<body data-admin-page="employees" class="employee-detail-v2">
   <div class="admin-layout">
     <div id="adminSidebar"></div>
 
@@ -39,20 +39,21 @@
         </div>
       </header>
 
-      <section class="content">
+      <section class="content employee-detail-content">
+        <nav class="detail-breadcrumb" aria-label="현재 위치"><a href="admin-employees.html">직원 관리</a><span aria-hidden="true">›</span><strong>직원 상세</strong></nav>
         <section class="employee-detail-hero">
           <div class="employee-profile">
-            <!-- 🔥 5. 직원 이름 옆에 있던 불필요한 네모(아바타 박스) 삭제! -->
+            
             <div>
-              <strong id="detailName" style="font-size: 20px; color: #111827; display: block;">직원명</strong>
-              <p id="detailInfo" style="margin-top: 4px; color: #6b7280; font-size: 13px;">소속 · 상태</p>
+              <strong id="detailName" class="detail-name">직원명</strong>
+              <p id="detailInfo" class="detail-subtitle">소속 · 상태</p>
             </div>
           </div>
 
           <div class="employee-detail-actions">
-            <button type="button" id="btnViewMonthly" style="background:#2563eb; color:#fff; border-color:#2563eb;">📅 월간 출근부(근무표) 출력</button>
+            <button type="button" id="btnViewMonthly" class="detail-primary-action">월간 출근부 출력</button>
             <button type="button" id="btnDeactivate">계정 비활성화</button>
-            <button type="button" id="btnDeleteAccount" style="color: #dc2626; border-color: #fca5a5; background: #fef2f2;">계정 삭제</button>
+            <button type="button" id="btnDeleteAccount" class="detail-danger-action">계정 삭제</button>
           </div>
         </section>
 
@@ -113,6 +114,7 @@
 
         <section class="panel employee-attendance-panel">
           <div class="panel-header employee-attendance-panel-header">
+            <h3>근태 기록</h3>
             <div class="attendance-panel-actions attendance-print-actions">
               <button
                 id="toggleAttendanceRowsBtn"
@@ -449,7 +451,8 @@
   id="attendanceEditModal"
   hidden
   >
-      <div class="detail-modal-panel attendance-edit-modal-card">      <header class="detail-modal-header">
+      <div class="detail-modal-panel attendance-edit-modal-card" role="dialog" aria-modal="true" aria-labelledby="attendanceEditModalTitle">
+      <header class="detail-modal-header">
         <div>
           <h3 id="attendanceEditModalTitle">
             출퇴근 기록 수정
@@ -470,6 +473,7 @@
       </header>
 
       <div class="attendance-edit-form">
+        <div class="detail-edit-date-banner"><span>근무일 (출근 기준)</span><strong id="detailEditWorkDate">—</strong></div>
         <div class="attendance-edit-time-grid">
           <label>
             출근 시간
@@ -487,6 +491,15 @@
             />
           </label>
         </div>
+        <label>
+          퇴근 날짜
+          <select id="detailEditCheckoutDay">
+            <option value="" disabled>퇴근일 선택</option>
+            <option value="0">당일 퇴근</option>
+            <option value="1">익일 퇴근</option>
+          </select>
+        </label>
+        <p id="detailEditDayHint" class="detail-nextday-hint" role="status"></p>
 
         <label>
           근무 상태
@@ -495,13 +508,15 @@
               근무중
             </option>
 
-            <option value="completed">
+            <option value="done">
               퇴근완료
             </option>
 
+            <option value="normal">정상</option>
             <option value="late">
               지각
             </option>
+            <option value="early_leave">조퇴</option>
 
             <option value="absent">
               미출근
@@ -574,6 +589,6 @@
 
   <script src="../public/js/common.js"></script>
   <script type="module" src="../public/js/pc.js"></script>
-  <script type="module" src="../public/js/admin-employee-detail.js?v=55-autoclose"></script>
+  <script type="module" src="../public/js/admin-employee-detail.js?v=56-nextday"></script>
 </body>
 </html>

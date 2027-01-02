@@ -1,1145 +1,42 @@
 <!doctype html>
 <html lang="ko">
-
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>우봉라이프 | 지역 근태 관리</title>
-
   <style>
-    :root {
-      --ink: #182b43;
-      --muted: #62758b;
-      --line: #dce5ef;
-      --blue: #175fb9;
-      --bg: #f4f6fa;
-      --side: 232px;
-      --green: #23816a;
-      --purple: #795ab0
-    }
-
-    * {
-      box-sizing: border-box
-    }
-
-    body {
-      margin: 0;
-      color: var(--ink);
-      background: var(--bg);
-      font: 14px "Noto Sans KR", Pretendard, "Malgun Gothic", system-ui, sans-serif
-    }
-
-    button,
-    input,
-    select,
-    textarea {
-      font: inherit
-    }
-
-    button {
-      cursor: pointer
-    }
-
-    a {
-      color: var(--blue);
-      text-decoration: none
-    }
-
-    button:focus-visible,
-    a:focus-visible,
-    input:focus-visible,
-    select:focus-visible,
-    textarea:focus-visible,
-    summary:focus-visible {
-      outline: 2px solid #468ace;
-      outline-offset: 2px
-    }
-
-    .shell {
-      display: grid;
-      grid-template-columns: var(--side) minmax(0, 1fr);
-      min-height: 100vh
-    }
-
-    .sidebar {
-      position: sticky;
-      top: 0;
-      height: 100vh;
-      background: #fff;
-      border-right: 1px solid var(--line);
-      padding: 22px 12px 16px;
-      display: flex;
-      flex-direction: column;
-      overflow: auto
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      white-space: nowrap;
-      color: #15213b;
-      font-weight: 750;
-      font-size: 21px;
-      letter-spacing: -.065em;
-      margin: 0 10px 28px
-    }
-
-    .brand b {
-      color: #237dd1;
-      font-size: 29px;
-      line-height: 1;
-      font-style: italic;
-      font-weight: 900
-    }
-
-    .nav {
-      display: grid;
-      gap: 20px
-    }
-
-    .nav-group {
-      display: grid;
-      gap: 4px
-    }
-
-    .nav-title {
-      margin: 0 12px 5px;
-      color: #64758c;
-      font-size: 11px;
-      font-weight: 700;
-      line-height: 1.5;
-      letter-spacing: .04em
-    }
-
-    .nav-item {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      text-align: left;
-      border: 0;
-      background: transparent;
-      padding: 11px 12px;
-      min-height: 42px;
-      border-radius: 7px;
-      color: #283750;
-      font-weight: 550
-    }
-
-    .nav-item:hover {
-      background: #f1f6fc;
-      color: #155fae
-    }
-
-    .nav-item.active {
-      background: #e5f1fd;
-      color: #175fae;
-      font-weight: 700
-    }
-
-    .nav-item svg {
-      color: #607fa7
-    }
-
-    .sidebar-foot {
-      margin-top: auto;
-      padding: 22px 12px 0;
-      color: var(--muted);
-      font-size: 12px;
-      line-height: 1.7
-    }
-
-    .main {
-      min-width: 0;
-      display: flex;
-      flex-direction: column
-    }
-
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 5;
-      min-height: 57px;
-      padding: 10px 28px;
-      background: #f8fbff;
-      border-bottom: 1px solid var(--line);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      font-weight: 650;
-      color: #28425e
-    }
-
-    .top-actions {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      font-size: 13px
-    }
-
-    .top-date {
-      font-weight: 500;
-      color: #536b84;
-      white-space: nowrap
-    }
-
-    .account {
-      position: relative;
-      border-left: 1px solid var(--line);
-      padding-left: 13px
-    }
-
-    .account summary {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      cursor: pointer;
-      list-style: none;
-      white-space: nowrap
-    }
-
-    .account summary::-webkit-details-marker {
-      display: none
-    }
-
-    .avatar {
-      width: 31px;
-      height: 31px;
-      border-radius: 50%;
-      background: #deebf8;
-      display: grid;
-      place-items: center;
-      color: #356598
-    }
-
-    .account-menu {
-      position: absolute;
-      right: 0;
-      top: calc(100% + 8px);
-      min-width: 156px;
-      padding: 8px;
-      background: #fff;
-      border: 1px solid var(--line);
-      border-radius: 9px;
-      box-shadow: 0 6px 20px #1e36591a;
-      display: grid;
-      gap: 4px
-    }
-
-    .account-menu a,
-    .account-menu button {
-      text-align: left;
-      padding: 10px;
-      background: transparent;
-      border: 0;
-      color: #315479;
-      border-radius: 5px
-    }
-
-    .account-menu a:hover,
-    .account-menu button:hover {
-      background: #edf5fd
-    }
-
-    .page {
-      width: 100%;
-      max-width: 1560px;
-      margin-inline: auto;
-      padding: 26px clamp(15px, 2vw, 32px) 42px;
-      min-width: 0
-    }
-
-    .breadcrumb {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 16px
-    }
-
-    .breadcrumb b {
-      color: var(--blue)
-    }
-
-    .heading {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 21px
-    }
-
-    .heading h1 {
-      margin: 0;
-      color: var(--ink);
-      font-size: 25px;
-      letter-spacing: -.045em;
-      line-height: 1.4
-    }
-
-    .heading p {
-      margin: 5px 0 0;
-      color: var(--muted);
-      font-size: 13px
-    }
-
-    .notice {
-      padding: 12px 15px;
-      border: 1px solid #e9d8a3;
-      border-radius: 8px;
-      background: #fffaec;
-      color: #795a1c;
-      margin: 0 0 15px
-    }
-
-    .error {
-      color: #a62921;
-      font-size: 13px;
-      white-space: pre-wrap;
-      line-height: 1.6
-    }
-
-    .error:empty {
-      display: none
-    }
-
-    .error:not(:empty) {
-      padding: 12px;
-      border: 1px solid #f0c9c6;
-      background: #fff4f3;
-      border-radius: 8px;
-      margin: 12px 0
-    }
-
-    .muted {
-      color: var(--muted);
-      font-size: 12px;
-      line-height: 1.6
-    }
-
-    .panel {
-      background: white;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      margin: 0 0 16px;
-      min-width: 0;
-      overflow: hidden
-    }
-
-    .panel-head {
-      padding: 16px 19px;
-      border-bottom: 1px solid var(--line);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap
-    }
-
-    .panel-head h2 {
-      margin: 0;
-      font-size: 16px;
-      font-weight: 750;
-      letter-spacing: -.025em
-    }
-
-    .panel-body {
-      padding: 18px 19px
-    }
-
-    .toolbar {
-      display: flex;
-      align-items: end;
-      gap: 12px;
-      flex-wrap: wrap
-    }
-
-    .field {
-      display: grid;
-      gap: 6px;
-      min-width: 135px;
-      color: #55677b;
-      font-size: 12px;
-      font-weight: 600
-    }
-
-    .field.grow {
-      flex: 1;
-      min-width: 180px
-    }
-
-    .field input,
-    .field select,
-    .field textarea {
-      min-height: 38px;
-      padding: 8px 10px;
-      border: 1px solid #cbd8e6;
-      border-radius: 7px;
-      background: #fff;
-      color: var(--ink);
-      font-size: 13px;
-      width: 100%;
-      min-width: 0
-    }
-
-    .field textarea {
-      resize: vertical
-    }
-
-    .btn {
-      display: inline-flex;
-      gap: 7px;
-      align-items: center;
-      justify-content: center;
-      min-height: 37px;
-      padding: 8px 13px;
-      border: 1px solid #c9d8e8;
-      border-radius: 7px;
-      background: #fff;
-      color: #31577e;
-      font-size: 13px;
-      font-weight: 650;
-      line-height: 1.25;
-      white-space: nowrap
-    }
-
-    .btn:hover {
-      background: #f0f6fc;
-      border-color: #98b5d5
-    }
-
-    .btn.primary {
-      background: #235d9e;
-      color: #fff;
-      border-color: #235d9e
-    }
-
-    .btn.primary:hover {
-      background: #174d89
-    }
-
-    .btn.small {
-      min-height: 30px;
-      font-size: 12px;
-      padding: 5px 9px
-    }
-
-    .btn:disabled {
-      opacity: .5;
-      cursor: not-allowed
-    }
-
-    .btn svg {
-      flex-shrink: 0
-    }
-
-    .svg-icon {
-      width: 18px;
-      height: 18px;
-      display: block;
-      flex: 0 0 18px
-    }
-
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 17px
-    }
-
-    .stat {
-      min-width: 0;
-      border: 1px solid var(--line);
-      border-radius: 11px;
-      background: white;
-      padding: 15px 16px;
-      display: grid;
-      gap: 9px
-    }
-
-    .stat-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 7px;
-      color: #52657b;
-      font-size: 12px;
-      font-weight: 650
-    }
-
-    .stat-icon {
-      display: grid;
-      place-items: center;
-      width: 33px;
-      height: 33px;
-      background: #eaf2fb;
-      color: #487ab1;
-      border-radius: 8px
-    }
-
-    .stat strong {
-      font-size: 29px;
-      line-height: 1;
-      letter-spacing: -.045em;
-      font-weight: 750;
-      color: #253d58
-    }
-
-    .stat small {
-      font-size: 11px;
-      color: #6c7e92
-    }
-
-    .stat.green .stat-icon {
-      background: #e7f5ef;
-      color: var(--green)
-    }
-
-    .stat.purple .stat-icon {
-      background: #f1ebfb;
-      color: var(--purple)
-    }
-
-    .stat.orange .stat-icon {
-      background: #fff0dd;
-      color: #b77724
-    }
-
-    .stat.gray .stat-icon {
-      background: #edf1f5;
-      color: #657a93
-    }
-
-    .scroll {
-      overflow: auto;
-      max-width: 100%
-    }
-
-    .data-table {
-      border-collapse: separate;
-      border-spacing: 0;
-      width: 100%;
-      white-space: nowrap;
-      font-size: 13px
-    }
-
-    .data-table th,
-    .data-table td {
-      padding: 11px 13px;
-      border-bottom: 1px solid #e4ebf2;
-      text-align: left;
-      vertical-align: middle
-    }
-
-    .data-table th {
-      background: #edf3fa;
-      color: #425b77;
-      font-size: 12px;
-      font-weight: 650
-    }
-
-    .data-table tr:last-child td {
-      border-bottom: 0
-    }
-
-    .data-table tbody tr:hover {
-      background: #f8fbff
-    }
-
-    .data-table .num {
-      text-align: right;
-      font-variant-numeric: tabular-nums
-    }
-
-    .data-table .sub {
-      display: block;
-      margin-top: 3px;
-      color: #64758a;
-      font-size: 11px
-    }
-
-    .data-table strong {
-      font-weight: 650
-    }
-
-    .data-table .center {
-      text-align: center
-    }
-
-    .empty {
-      padding: 42px 15px;
-      text-align: center;
-      color: var(--muted);
-      font-size: 13px
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 8px;
-      background: #e9eff6;
-      color: #596b82;
-      border-radius: 5px;
-      font-size: 11px;
-      font-weight: 650;
-      white-space: nowrap
-    }
-
-    .badge.working {
-      color: #1469b1;
-      background: #e3f1ff
-    }
-
-    .badge.done,
-    .badge.normal {
-      color: #23745c;
-      background: #e4f5ed
-    }
-
-    .badge.late {
-      color: #b16b18;
-      background: #fff0d8
-    }
-
-    .badge.early_leave {
-      color: #7955b0;
-      background: #eee7fb
-    }
-
-    .badge.nextday {
-      color: #654995;
-      background: #eee5fa
-    }
-
-    .badge.missing {
-      color: #68778a;
-      background: #edf1f5
-    }
-
-    .badge.auto {
-      color: #6a4a97;
-      background: #eee5fa
-    }
-
-    .site-name {
-      display: flex;
-      align-items: center;
-      gap: 9px
-    }
-
-    .site-icon {
-      display: grid;
-      place-items: center;
-      color: #477caf;
-      background: #e6f0fb;
-      width: 30px;
-      height: 30px;
-      border-radius: 6px
-    }
-
-    .progress {
-      height: 6px;
-      background: #e9eff6;
-      border-radius: 5px;
-      min-width: 90px;
-      max-width: 160px;
-      overflow: hidden
-    }
-
-    .progress span {
-      display: block;
-      height: 100%;
-      background: #5f97cd;
-      border-radius: 5px
-    }
-
-    .month {
-      border-collapse: separate;
-      border-spacing: 0;
-      width: 100%;
-      font-size: 11px;
-      white-space: nowrap
-    }
-
-    .month th,
-    .month td {
-      border-bottom: 1px solid #dce4ed;
-      border-right: 1px solid #e4ebf2;
-      text-align: center;
-      padding: 6px 3px;
-      min-width: 43px;
-      height: 54px;
-      vertical-align: middle
-    }
-
-    .month th {
-      height: 42px;
-      background: #e9f0f7;
-      color: #435d79;
-      font-weight: 650
-    }
-
-    .month .name-col {
-      min-width: 144px;
-      max-width: 185px;
-      position: sticky;
-      left: 0;
-      z-index: 1;
-      background: #fff;
-      text-align: left;
-      padding: 8px 11px;
-      white-space: normal
-    }
-
-    .month th.name-col {
-      background: #e9f0f7;
-      z-index: 2
-    }
-
-    .month .weekend {
-      color: #ab5454;
-      background: #f9f1f2
-    }
-
-    .month .overnight {
-      background: #eae1f7;
-      color: #513683
-    }
-
-    .month .record-btn {
-      display: block;
-      width: 100%;
-      border: 0;
-      background: transparent;
-      padding: 3px 1px;
-      color: inherit;
-      font: inherit;
-      font-variant-numeric: tabular-nums;
-      line-height: 1.5;
-      border-radius: 4px
-    }
-
-    .month .record-btn.editable:hover {
-      background: #d9e7f7;
-      outline: 1px solid #8aabd0
-    }
-
-    .month .record-btn+.record-btn {
-      border-top: 1px solid #cbd8e6
-    }
-
-    .month .name-col small {
-      display: block;
-      color: #687b91;
-      font-size: 10px;
-      margin-top: 4px
-    }
-
-    .month .day-label {
-      display: block;
-      font-size: 10px;
-      font-weight: 500;
-      margin-top: 2px
-    }
-
-    .legend {
-      display: flex;
-      gap: 13px;
-      align-items: center;
-      flex-wrap: wrap;
-      color: #60748a;
-      font-size: 12px
-    }
-
-    .legend i {
-      display: inline-block;
-      width: 12px;
-      height: 12px;
-      margin-right: 5px;
-      border-radius: 3px;
-      background: #eae1f7;
-      vertical-align: -2px
-    }
-
-    .scope-list {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
-      gap: 8px;
-      max-height: 400px;
-      overflow: auto
-    }
-
-    .scope-choice {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 10px;
-      border: 1px solid var(--line);
-      border-radius: 7px;
-      font-size: 13px;
-      cursor: pointer
-    }
-
-    .scope-choice:has(input:checked) {
-      background: #edf5fd;
-      border-color: #b6cfe8
-    }
-
-    .scope-choice input {
-      accent-color: #225fa2
-    }
-
-    .account-card {
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 16px;
-      margin-bottom: 12px
-    }
-
-    .account-card h3 {
-      margin: 0;
-      font-size: 16px
-    }
-
-    .account-card .toolbar {
-      margin-top: 12px
-    }
-
-    .log-diff {
-      max-width: 280px;
-      white-space: normal;
-      overflow-wrap: anywhere;
-      font-size: 12px
-    }
-
-    .log-diff summary {
-      color: var(--blue);
-      cursor: pointer
-    }
-
-    .log-diff dl {
-      margin: 8px 0;
-      display: grid;
-      gap: 4px
-    }
-
-    .log-diff dt {
-      color: #6b7c8d;
-      font-size: 11px
-    }
-
-    .log-diff dd {
-      margin: 0
-    }
-
-    dialog {
-      width: min(660px, 95vw);
-      max-height: 90vh;
-      overflow: auto;
-      padding: 0;
-      border: 1px solid #d9e3ef;
-      border-radius: 14px;
-      color: var(--ink);
-      box-shadow: 0 18px 70px #18334b40
-    }
-
-    dialog::backdrop {
-      background: #22344d65
-    }
-
-    .modal-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 19px 22px;
-      border-bottom: 1px solid var(--line)
-    }
-
-    .modal-head h2 {
-      margin: 0;
-      font-size: 20px;
-      font-weight: 750
-    }
-
-    .modal-body {
-      padding: 20px 22px;
-      display: grid;
-      gap: 15px
-    }
-
-    .edit-person {
-      display: flex;
-      gap: 11px;
-      align-items: center;
-      background: #edf3fa;
-      border-radius: 8px;
-      padding: 13px
-    }
-
-    .edit-person .avatar {
-      width: 40px;
-      height: 40px;
-      font-size: 16px;
-      font-weight: 700
-    }
-
-    .edit-person strong {
-      display: block;
-      font-size: 16px
-    }
-
-    .edit-person small {
-      display: block;
-      color: #64758a;
-      margin-top: 3px
-    }
-
-    .form-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px
-    }
-
-    .modal-foot {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-      padding: 16px 22px;
-      border-top: 1px solid var(--line);
-      background: #fafcff
-    }
-
-    .close {
-      border: 0;
-      background: none;
-      color: #59718c;
-      font-size: 23px;
-      line-height: 1;
-      padding: 5px
-    }
-
-    .noprint {}
-
-    [hidden] {
-      display: none !important
-    }
-
-    .print-only {
-      display: none
-    }
-
-    @media(max-width:1050px) {
-      :root {
-        --side: 194px
-      }
-
-      .stats {
-        grid-template-columns: repeat(3, minmax(0, 1fr))
-      }
-
-      .topbar {
-        padding: 9px 16px
-      }
-    }
-
-    @media(max-width:720px) {
-      .shell {
-        display: block
-      }
-
-      .sidebar {
-        position: static;
-        height: auto;
-        padding: 11px 12px;
-        border-right: 0;
-        border-bottom: 1px solid var(--line)
-      }
-
-      .brand {
-        margin: 0 0 11px 3px;
-        font-size: 19px
-      }
-
-      .nav {
-        display: flex;
-        gap: 8px;
-        overflow: auto
-      }
-
-      .nav-group {
-        display: flex;
-        gap: 3px
-      }
-
-      .nav-title,
-      .sidebar-foot {
-        display: none
-      }
-
-      .nav-item {
-        min-height: 34px;
-        white-space: nowrap;
-        padding: 7px 9px;
-        font-size: 12px
-      }
-
-      .nav-item svg {
-        width: 15px;
-        height: 15px;
-        flex-basis: 15px
-      }
-
-      .top-date {
-        display: none
-      }
-
-      .page {
-        padding: 18px 12px
-      }
-
-      .stats {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px
-      }
-
-      .stat {
-        padding: 12px
-      }
-
-      .stat strong {
-        font-size: 24px
-      }
-
-      .panel-body,
-      .panel-head {
-        padding: 12px
-      }
-
-      .field {
-        min-width: 115px;
-        flex: 1
-      }
-
-      .form-grid {
-        grid-template-columns: 1fr
-      }
-
-      .heading h1 {
-        font-size: 22px
-      }
-    }
-
-    @media print {
-      @page {
-        size: A4 landscape;
-        margin: 8mm
-      }
-
-      html,
-      body {
-        background: white
-      }
-
-      body.print-month .shell,
-      body.print-month dialog {
-        display: none !important
-      }
-
-      body.print-month #printRoot {
-        display: block !important
-      }
-
-      .print-page {
-        break-after: page;
-        page-break-after: always;
-        padding: 0;
-        color: #111
-      }
-
-      .print-page:last-child {
-        break-after: auto;
-        page-break-after: auto
-      }
-
-      .print-page h1 {
-        text-align: center;
-        margin: 0 0 10px;
-        font-size: 20px
-      }
-
-      .print-page p {
-        text-align: center;
-        font-size: 12px;
-        margin: 0 0 15px
-      }
-
-      .print-page .month {
-        table-layout: fixed;
-        font-size: 9px;
-        width: 100%;
-        border: 1px solid #adb9c7
-      }
-
-      .print-page .month th,
-      .print-page .month td {
-        min-width: 0 !important;
-        padding: 3px 1px;
-        border-right: 1px solid #c4ced9;
-        border-bottom: 1px solid #c4ced9;
-        height: 35px;
-        white-space: normal
-      }
-
-      .print-page .month th {
-        height: 25px
-      }
-
-      .print-page .month .name-col {
-        position: static;
-        width: 50px;
-        min-width: 0 !important;
-        padding: 4px
-      }
-
-      .print-page .month .record-btn {
-        font-size: 9px;
-        line-height: 1.6
-      }
-
-      .print-page .month .overnight,
-      .print-page .month th,
-      .print-page .month .weekend {
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact
-      }
-
-      .print-page .legend {
-        margin: 9px 0;
-        font-size: 10px
-      }
-
-      .noprint {
-        display: none !important
-      }
-    }
+    :root{--ink:#182b43;--muted:#62758b;--line:#dce5ef;--blue:#175fb9;--bg:#f4f6fa;--side:232px;--green:#23816a;--purple:#795ab0}
+    *{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:14px "Noto Sans KR",Pretendard,"Malgun Gothic",system-ui,sans-serif}
+    button,input,select,textarea{font:inherit}button{cursor:pointer}a{color:var(--blue);text-decoration:none}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid #468ace;outline-offset:2px}
+    .shell{display:grid;grid-template-columns:var(--side) minmax(0,1fr);min-height:100vh}
+    .sidebar{position:sticky;top:0;height:100vh;background:#fff;border-right:1px solid var(--line);padding:22px 12px 16px;display:flex;flex-direction:column;overflow:auto}
+    .brand{display:flex;align-items:center;gap:9px;white-space:nowrap;color:#15213b;font-weight:750;font-size:21px;letter-spacing:-.065em;margin:0 10px 28px}
+    .brand b{color:#237dd1;font-size:29px;line-height:1;font-style:italic;font-weight:900}.nav{display:grid;gap:20px}.nav-group{display:grid;gap:4px}.nav-title{margin:0 12px 5px;color:#64758c;font-size:11px;font-weight:700;line-height:1.5;letter-spacing:.04em}
+    .nav-item{display:flex;align-items:center;gap:10px;text-align:left;border:0;background:transparent;padding:11px 12px;min-height:42px;border-radius:7px;color:#283750;font-weight:550}.nav-item:hover{background:#f1f6fc;color:#155fae}.nav-item.active{background:#e5f1fd;color:#175fae;font-weight:700}.nav-item svg{color:#607fa7}.sidebar-foot{margin-top:auto;padding:22px 12px 0;color:var(--muted);font-size:12px;line-height:1.7}
+    .main{min-width:0;display:flex;flex-direction:column}.topbar{position:sticky;top:0;z-index:5;min-height:57px;padding:10px 28px;background:#f8fbff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:16px;font-weight:650;color:#28425e}
+    .top-actions{display:flex;align-items:center;gap:14px;font-size:13px}.top-date{font-weight:500;color:#536b84;white-space:nowrap}.account{position:relative;border-left:1px solid var(--line);padding-left:13px}.account summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;white-space:nowrap}.account summary::-webkit-details-marker{display:none}.avatar{width:31px;height:31px;border-radius:50%;background:#deebf8;display:grid;place-items:center;color:#356598}.account-menu{position:absolute;right:0;top:calc(100% + 8px);min-width:156px;padding:8px;background:#fff;border:1px solid var(--line);border-radius:9px;box-shadow:0 6px 20px #1e36591a;display:grid;gap:4px}.account-menu a,.account-menu button{text-align:left;padding:10px;background:transparent;border:0;color:#315479;border-radius:5px}.account-menu a:hover,.account-menu button:hover{background:#edf5fd}
+    .page{width:100%;max-width:1560px;margin-inline:auto;padding:26px clamp(15px,2vw,32px) 42px;min-width:0}.breadcrumb{display:flex;gap:10px;align-items:center;font-size:12px;color:var(--muted);margin-bottom:16px}.breadcrumb b{color:var(--blue)}.heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:21px}.heading h1{margin:0;color:var(--ink);font-size:25px;letter-spacing:-.045em;line-height:1.4}.heading p{margin:5px 0 0;color:var(--muted);font-size:13px}
+    .notice{padding:12px 15px;border:1px solid #e9d8a3;border-radius:8px;background:#fffaec;color:#795a1c;margin:0 0 15px}.error{color:#a62921;font-size:13px;white-space:pre-wrap;line-height:1.6}.error:empty{display:none}.error:not(:empty){padding:12px;border:1px solid #f0c9c6;background:#fff4f3;border-radius:8px;margin:12px 0}.muted{color:var(--muted);font-size:12px;line-height:1.6}
+    .panel{background:white;border:1px solid var(--line);border-radius:12px;margin:0 0 16px;min-width:0;overflow:hidden}.panel-head{padding:16px 19px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.panel-head h2{margin:0;font-size:16px;font-weight:750;letter-spacing:-.025em}.panel-body{padding:18px 19px}.toolbar{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.field{display:grid;gap:6px;min-width:135px;color:#55677b;font-size:12px;font-weight:600}.field.grow{flex:1;min-width:180px}.field input,.field select,.field textarea{min-height:38px;padding:8px 10px;border:1px solid #cbd8e6;border-radius:7px;background:#fff;color:var(--ink);font-size:13px;width:100%;min-width:0}.field textarea{resize:vertical}.btn{display:inline-flex;gap:7px;align-items:center;justify-content:center;min-height:37px;padding:8px 13px;border:1px solid #c9d8e8;border-radius:7px;background:#fff;color:#31577e;font-size:13px;font-weight:650;line-height:1.25;white-space:nowrap}.btn:hover{background:#f0f6fc;border-color:#98b5d5}.btn.primary{background:#235d9e;color:#fff;border-color:#235d9e}.btn.primary:hover{background:#174d89}.btn.small{min-height:30px;font-size:12px;padding:5px 9px}.btn:disabled{opacity:.5;cursor:not-allowed}.btn svg{flex-shrink:0}.svg-icon{width:18px;height:18px;display:block;flex:0 0 18px}
+    .stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:17px}.stat{min-width:0;border:1px solid var(--line);border-radius:11px;background:white;padding:15px 16px;display:grid;gap:9px}.stat-top{display:flex;align-items:center;justify-content:space-between;gap:7px;color:#52657b;font-size:12px;font-weight:650}.stat-icon{display:grid;place-items:center;width:33px;height:33px;background:#eaf2fb;color:#487ab1;border-radius:8px}.stat strong{font-size:29px;line-height:1;letter-spacing:-.045em;font-weight:750;color:#253d58}.stat small{font-size:11px;color:#6c7e92}.stat.green .stat-icon{background:#e7f5ef;color:var(--green)}.stat.purple .stat-icon{background:#f1ebfb;color:var(--purple)}.stat.orange .stat-icon{background:#fff0dd;color:#b77724}.stat.gray .stat-icon{background:#edf1f5;color:#657a93}
+    .scroll{overflow:auto;max-width:100%}.data-table{border-collapse:separate;border-spacing:0;width:100%;white-space:nowrap;font-size:13px}.data-table th,.data-table td{padding:11px 13px;border-bottom:1px solid #e4ebf2;text-align:left;vertical-align:middle}.data-table th{background:#edf3fa;color:#425b77;font-size:12px;font-weight:650}.data-table tr:last-child td{border-bottom:0}.data-table tbody tr:hover{background:#f8fbff}.data-table .num{text-align:right;font-variant-numeric:tabular-nums}.data-table .sub{display:block;margin-top:3px;color:#64758a;font-size:11px}.data-table strong{font-weight:650}.data-table .center{text-align:center}.empty{padding:42px 15px;text-align:center;color:var(--muted);font-size:13px}.badge{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;background:#e9eff6;color:#596b82;border-radius:5px;font-size:11px;font-weight:650;white-space:nowrap}.badge.working{color:#1469b1;background:#e3f1ff}.badge.done,.badge.normal{color:#23745c;background:#e4f5ed}.badge.late{color:#b16b18;background:#fff0d8}.badge.early_leave{color:#7955b0;background:#eee7fb}.badge.nextday{color:#654995;background:#eee5fa}.badge.missing{color:#68778a;background:#edf1f5}.badge.auto{color:#6a4a97;background:#eee5fa}
+    .site-name{display:flex;align-items:center;gap:9px}.site-icon{display:grid;place-items:center;color:#477caf;background:#e6f0fb;width:30px;height:30px;border-radius:6px}.progress{height:6px;background:#e9eff6;border-radius:5px;min-width:90px;max-width:160px;overflow:hidden}.progress span{display:block;height:100%;background:#5f97cd;border-radius:5px}
+    .month{border-collapse:separate;border-spacing:0;width:100%;font-size:11px;white-space:nowrap}.month th,.month td{border-bottom:1px solid #dce4ed;border-right:1px solid #e4ebf2;text-align:center;padding:6px 3px;min-width:43px;height:54px;vertical-align:middle}.month th{height:42px;background:#e9f0f7;color:#435d79;font-weight:650}.month .name-col{min-width:144px;max-width:185px;position:sticky;left:0;z-index:1;background:#fff;text-align:left;padding:8px 11px;white-space:normal}.month th.name-col{background:#e9f0f7;z-index:2}.month .weekend{color:#ab5454;background:#f9f1f2}.month .overnight{background:#eae1f7;color:#513683}.month .record-btn{display:block;width:100%;border:0;background:transparent;padding:3px 1px;color:inherit;font:inherit;font-variant-numeric:tabular-nums;line-height:1.5;border-radius:4px}.month .record-btn.editable:hover{background:#d9e7f7;outline:1px solid #8aabd0}.month .record-btn + .record-btn{border-top:1px solid #cbd8e6}.month .name-col small{display:block;color:#687b91;font-size:10px;margin-top:4px}.month .day-label{display:block;font-size:10px;font-weight:500;margin-top:2px}.legend{display:flex;gap:13px;align-items:center;flex-wrap:wrap;color:#60748a;font-size:12px}.legend i{display:inline-block;width:12px;height:12px;margin-right:5px;border-radius:3px;background:#eae1f7;vertical-align:-2px}
+    .scope-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:8px;max-height:400px;overflow:auto}.scope-choice{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--line);border-radius:7px;font-size:13px;cursor:pointer}.scope-choice:has(input:checked){background:#edf5fd;border-color:#b6cfe8}.scope-choice input{accent-color:#225fa2}.account-card{border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:12px}.account-card h3{margin:0;font-size:16px}.account-card .toolbar{margin-top:12px}.log-diff{max-width:280px;white-space:normal;overflow-wrap:anywhere;font-size:12px}.log-diff summary{color:var(--blue);cursor:pointer}.log-diff dl{margin:8px 0;display:grid;gap:4px}.log-diff dt{color:#6b7c8d;font-size:11px}.log-diff dd{margin:0}
+    dialog{width:min(660px,95vw);max-height:90vh;overflow:auto;padding:0;border:1px solid #d9e3ef;border-radius:14px;color:var(--ink);box-shadow:0 18px 70px #18334b40}dialog::backdrop{background:#22344d65}.modal-head{display:flex;justify-content:space-between;align-items:center;padding:19px 22px;border-bottom:1px solid var(--line)}.modal-head h2{margin:0;font-size:20px;font-weight:750}.modal-body{padding:20px 22px;display:grid;gap:15px}.edit-person{display:flex;gap:11px;align-items:center;background:#edf3fa;border-radius:8px;padding:13px}.edit-person .avatar{width:40px;height:40px;font-size:16px;font-weight:700}.edit-person strong{display:block;font-size:16px}.edit-person small{display:block;color:#64758a;margin-top:3px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.modal-foot{display:flex;justify-content:flex-end;gap:8px;padding:16px 22px;border-top:1px solid var(--line);background:#fafcff}.close{border:0;background:none;color:#59718c;font-size:23px;line-height:1;padding:5px}.noprint{}[hidden]{display:none!important}.print-only{display:none}
+    @media(max-width:1050px){:root{--side:194px}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.topbar{padding:9px 16px}}
+    @media(max-width:720px){.shell{display:block}.sidebar{position:static;height:auto;padding:11px 12px;border-right:0;border-bottom:1px solid var(--line)}.brand{margin:0 0 11px 3px;font-size:19px}.nav{display:flex;gap:8px;overflow:auto}.nav-group{display:flex;gap:3px}.nav-title,.sidebar-foot{display:none}.nav-item{min-height:34px;white-space:nowrap;padding:7px 9px;font-size:12px}.nav-item svg{width:15px;height:15px;flex-basis:15px}.top-date{display:none}.page{padding:18px 12px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat{padding:12px}.stat strong{font-size:24px}.panel-body,.panel-head{padding:12px}.field{min-width:115px;flex:1}.form-grid{grid-template-columns:1fr}.heading h1{font-size:22px}}
+    @media print{@page{size:A4 landscape;margin:8mm}html,body{background:white}body.print-month .shell,body.print-month dialog{display:none!important}body.print-month #printRoot{display:block!important}.print-page{break-after:page;page-break-after:always;padding:0;color:#111}.print-page:last-child{break-after:auto;page-break-after:auto}.print-page h1{text-align:center;margin:0 0 10px;font-size:20px}.print-page p{text-align:center;font-size:12px;margin:0 0 15px}.print-page .month{table-layout:fixed;font-size:9px;width:100%;border:1px solid #adb9c7}.print-page .month th,.print-page .month td{min-width:0!important;padding:3px 1px;border-right:1px solid #c4ced9;border-bottom:1px solid #c4ced9;height:35px;white-space:normal}.print-page .month th{height:25px}.print-page .month .name-col{position:static;width:50px;min-width:0!important;padding:4px}.print-page .month .record-btn{font-size:9px;line-height:1.6}.print-page .month .overnight,.print-page .month th,.print-page .month .weekend{-webkit-print-color-adjust:exact;print-color-adjust:exact}.print-page .legend{margin:9px 0;font-size:10px}.noprint{display:none!important}}
   </style>
 </head>
-
 <body>
   <div class="shell">
-
     <aside class="sidebar">
       <div class="brand"><b>W</b><span>우봉라이프</span></div>
-
       <nav id="nav" class="nav" aria-label="관리자 메뉴"></nav>
       <div class="sidebar-foot" id="sideInfo"></div>
     </aside>
     <div class="main">
-
       <header class="topbar">
         <span id="topTitle">지역 근태 관리</span>
         <div class="top-actions">
@@ -1154,14 +51,10 @@
           </details>
         </div>
       </header>
-
       <main class="page">
         <div class="breadcrumb noprint"><span id="crumb">운영관리</span><span>›</span><b id="crumbPage">대시보드</b></div>
         <div class="heading">
-          <div>
-            <h1 id="title">지역 근태 관리</h1>
-            <p id="subtitle"></p>
-          </div>
+          <div><h1 id="title">지역 근태 관리</h1><p id="subtitle"></p></div>
           <div id="headingActions" class="toolbar noprint"></div>
         </div>
         <p id="previewNotice" class="notice" hidden>최고 관리자 제한 보기 · 실제 제한 계정과 동일한 데이터 범위입니다. 미리보기에서는 수정할 수 없습니다.</p>
@@ -1173,24 +66,14 @@
   <div id="printRoot" class="print-only"></div>
   <dialog id="edit">
     <form id="editForm">
-      <div class="modal-head">
-        <h2>출퇴근 기록 수정</h2><button id="closeEdit" type="button" class="close" aria-label="닫기">×</button>
-      </div>
+      <div class="modal-head"><h2>출퇴근 기록 수정</h2><button id="closeEdit" type="button" class="close" aria-label="닫기">×</button></div>
       <div class="modal-body">
-        <div class="edit-person"><span id="editAvatar" class="avatar"></span>
-          <div><strong id="editName"></strong><small id="editDescription"></small></div>
-        </div>
+        <div class="edit-person"><span id="editAvatar" class="avatar"></span><div><strong id="editName"></strong><small id="editDescription"></small></div></div>
         <div class="form-grid">
           <label class="field">출근 일시 (한국 시간)<input id="start" type="datetime-local" step="1" required></label>
           <label class="field">퇴근 일시 (익일 가능)<input id="end" type="datetime-local" step="1"></label>
         </div>
-        <label class="field">상태<select id="status">
-            <option value="working">근무 중</option>
-            <option value="done">퇴근</option>
-            <option value="late">지각</option>
-            <option value="early_leave">조퇴</option>
-            <option value="normal">정상</option>
-          </select></label>
+        <label class="field">상태<select id="status"><option value="working">근무 중</option><option value="done">퇴근</option><option value="late">지각</option><option value="early_leave">조퇴</option><option value="normal">정상</option></select></label>
         <label class="field">수정 사유 (필수)<input id="reason" maxlength="200" placeholder="실제 출퇴근 시간을 확인한 사유" required></label>
         <label class="field">메모<textarea id="memo" maxlength="1000" rows="2" placeholder="추가 확인 내용"></textarea></label>
         <div class="muted">변경한 시간과 상태, 로그인 계정, 수정 사유가 서버에 기록됩니다. 실제 기록을 확인하고 저장해 주세요.</div>
@@ -1199,7 +82,6 @@
       <div class="modal-foot"><button type="button" id="cancel" class="btn">취소</button><button type="submit" id="save" class="btn primary">수정 저장</button></div>
     </form>
   </dialog>
-
   <script type="module">
     import supabase from "../public/js/supabase.js";
 
@@ -1211,341 +93,331 @@
       return node;
     };
     const paths = {
-      home: 'M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3z',
-      calendar: 'M3 5h18v16H3z M7 3v4m10-4v4M3 10h18',
-      users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z M22 21v-2a4 4 0 0 0-3-3.9M17 3.2a4 4 0 0 1 0 7.7',
-      pin: 'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
-      clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z M12 7v5l3 2',
-      check: 'M20 6 9 17l-5-5',
-      alert: 'M12 3 2 21h20z M12 9v4m0 4h.01',
-      file: 'M5 3h11l3 3v15H5z M8 11h8M8 15h8',
-      edit: 'm4 16 12-12 4 4L8 20l-5 1 1-5Zm10-10 4 4',
-      print: 'M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 12h1',
-      refresh: 'M20 11a8 8 0 1 0-2 6M20 4v7h-7',
-      user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2',
-      search: 'M15 15l6 6M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0z',
-      building: 'M4 21V4h11v17M15 10h5v11M2 21h20M7 8h2m2 0h2M7 12h2m2 0h2M7 16h2m2 0h2'
+      home:'M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3z',
+      calendar:'M3 5h18v16H3z M7 3v4m10-4v4M3 10h18',
+      users:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z M22 21v-2a4 4 0 0 0-3-3.9M17 3.2a4 4 0 0 1 0 7.7',
+      pin:'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
+      clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z M12 7v5l3 2',
+      check:'M20 6 9 17l-5-5',
+      alert:'M12 3 2 21h20z M12 9v4m0 4h.01',
+      file:'M5 3h11l3 3v15H5z M8 11h8M8 15h8',
+      edit:'m4 16 12-12 4 4L8 20l-5 1 1-5Zm10-10 4 4',
+      print:'M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 12h1',
+      refresh:'M20 11a8 8 0 1 0-2 6M20 4v7h-7',
+      user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2',
+      search:'M15 15l6 6M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0z',
+      building:'M4 21V4h11v17M15 10h5v11M2 21h20M7 8h2m2 0h2M7 12h2m2 0h2M7 16h2m2 0h2'
     };
     function icon(name) {
-      const ns = "http://www.w3.org/2000/svg";
-      const svg = document.createElementNS(ns, "svg"), path = document.createElementNS(ns, "path");
-      svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("class", "svg-icon"); svg.setAttribute("aria-hidden", "true");
-      path.setAttribute("d", paths[name] || paths.file); path.setAttribute("fill", "none"); path.setAttribute("stroke", "currentColor"); path.setAttribute("stroke-width", "1.7"); path.setAttribute("stroke-linecap", "round"); path.setAttribute("stroke-linejoin", "round"); svg.append(path); return svg;
+      const ns="http://www.w3.org/2000/svg";
+      const svg=document.createElementNS(ns,"svg"),path=document.createElementNS(ns,"path");
+      svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("class","svg-icon");svg.setAttribute("aria-hidden","true");
+      path.setAttribute("d",paths[name]||paths.file);path.setAttribute("fill","none");path.setAttribute("stroke","currentColor");path.setAttribute("stroke-width","1.7");path.setAttribute("stroke-linecap","round");path.setAttribute("stroke-linejoin","round");svg.append(path);return svg;
     }
-    const button = (label, action, kind = "", glyph = "") => {
-      const el = make("button", null, "btn " + kind); el.type = "button";
-      if (glyph) el.append(icon(glyph)); el.append(document.createTextNode(label)); el.addEventListener("click", action); return el;
+    const button = (label, action, kind="", glyph="") => {
+      const el=make("button",null,"btn "+kind);el.type="button";
+      if(glyph)el.append(icon(glyph));el.append(document.createTextNode(label));el.addEventListener("click",action);return el;
     };
-    const query = new URLSearchParams(location.search);
-    const manage = query.get("manage") === "1", preview = query.get("preview");
-    const previewOnly = Boolean(preview), writable = !manage && !previewOnly;
+    const query=new URLSearchParams(location.search);
+    const manage=query.get("manage")==="1", preview=query.get("preview");
+    const previewOnly=Boolean(preview), writable=!manage&&!previewOnly;
     const kst = value => {
       if (!value) return "";
-      const ms = new Date(value).getTime();
-      return Number.isFinite(ms) ? new Date(ms + 32400000).toISOString() : "";
+      const ms=new Date(value).getTime();
+      return Number.isFinite(ms)?new Date(ms+32400000).toISOString():"";
     };
-    const today = () => kst(new Date()).slice(0, 10);
-    const time = value => kst(value).slice(11, 16) || "—";
-    const stamp = value => kst(value).slice(0, 19).replace("T", " ") || "—";
-    const nextDay = record => Boolean(record.check_out_time && kst(record.check_out_time).slice(0, 10) > record.work_date);
-    const statuses = { working: "근무 중", done: "퇴근", late: "지각", early_leave: "조퇴", normal: "정상", missing: "기록 없음" };
-    const errorMessages = {
-      REGIONAL_ADMIN_REQUIRED: "지역 관리자 권한이 없거나 비활성화되었습니다.",
-      OWNER_REQUIRED: "최고 관리자만 이용할 수 있습니다.",
-      OWNER_PREVIEW_REQUIRED: "최고 관리자만 제한 보기를 이용할 수 있습니다.",
-      WORKPLACE_SCOPE_DENIED: "배정되지 않은 지역입니다.",
-      ATTENDANCE_SCOPE_DENIED: "수정할 권한이 없는 기록입니다.",
-      ATTENDANCE_CHANGED_RELOAD: "다른 곳에서 기록이 변경되었습니다. 창을 닫고 새로고침한 뒤 수정해 주세요.",
-      INVALID_CHECK_IN: "출근일은 근무일과 같아야 하며 미래 시각은 사용할 수 없습니다.",
-      INVALID_CHECK_OUT: "퇴근시간은 출근시간 이후, 24시간 이내여야 하며 미래 시각은 사용할 수 없습니다.",
-      INVALID_ATTENDANCE_STATUS: "지원하지 않는 근태 상태입니다.",
-      STATUS_TIME_MISMATCH: "출퇴근 시간과 상태가 일치하지 않습니다.",
-      EDIT_REASON_REQUIRED_OR_TOO_LONG: "수정 사유를 입력하고 글자 수를 확인해 주세요."
+    const today=()=>kst(new Date()).slice(0,10);
+    const time=value=>kst(value).slice(11,16)||"—";
+    const stamp=value=>kst(value).slice(0,19).replace("T"," ")||"—";
+    const nextDay = record => Boolean(record.check_out_time && kst(record.check_out_time).slice(0,10)>record.work_date);
+    const statuses={working:"근무 중",done:"퇴근",late:"지각",early_leave:"조퇴",normal:"정상",missing:"기록 없음"};
+    const errorMessages={
+      REGIONAL_ADMIN_REQUIRED:"지역 관리자 권한이 없거나 비활성화되었습니다.",
+      OWNER_REQUIRED:"최고 관리자만 이용할 수 있습니다.",
+      OWNER_PREVIEW_REQUIRED:"최고 관리자만 제한 보기를 이용할 수 있습니다.",
+      WORKPLACE_SCOPE_DENIED:"배정되지 않은 지역입니다.",
+      ATTENDANCE_SCOPE_DENIED:"수정할 권한이 없는 기록입니다.",
+      ATTENDANCE_CHANGED_RELOAD:"다른 곳에서 기록이 변경되었습니다. 창을 닫고 새로고침한 뒤 수정해 주세요.",
+      INVALID_CHECK_IN:"출근일은 근무일과 같아야 하며 미래 시각은 사용할 수 없습니다.",
+      INVALID_CHECK_OUT:"퇴근시간은 출근시간 이후, 24시간 이내여야 하며 미래 시각은 사용할 수 없습니다.",
+      INVALID_ATTENDANCE_STATUS:"지원하지 않는 근태 상태입니다.",
+      STATUS_TIME_MISMATCH:"출퇴근 시간과 상태가 일치하지 않습니다.",
+      EDIT_REASON_REQUIRED_OR_TOO_LONG:"수정 사유를 입력하고 글자 수를 확인해 주세요."
     };
-    function errText(e) { const m = e?.message || String(e); return Object.entries(errorMessages).find(([k]) => m.includes(k))?.[1] || m }
-    function showError(e) { $("error").textContent = e ? errText(e) : "" }
-    async function rpc(name, args = {}) { const { data, error } = await supabase.rpc(name, args); if (error) throw error; return data }
-    const state = {
-      tab: manage ? "scope" : "dashboard", day: today(), month: today().slice(0, 7),
-      site: "", search: "", status: "all", page: 1, pageSize: 30, data: null, serial: 0, editing: null,
-      managerData: null, auditFrom: today().slice(0, 7) + "-01", auditTo: today(), auditCursor: null, auditStack: [], auditSearch: ""
+    function errText(e){const m=e?.message||String(e);return Object.entries(errorMessages).find(([k])=>m.includes(k))?.[1]||m}
+    function showError(e){$("error").textContent=e?errText(e):""}
+    async function rpc(name,args={}){const {data,error}=await supabase.rpc(name,args);if(error)throw error;return data}
+    const state={ tab:manage?"scope":"dashboard", day:today(), month:today().slice(0,7),
+      site:"",search:"",status:"all",page:1,pageSize:30,data:null,serial:0,editing:null,
+      managerData:null,auditFrom:today().slice(0,7)+"-01",auditTo:today(),auditCursor:null,auditStack:[],auditSearch:"" };
+    const pages={
+      dashboard:["운영관리","대시보드","오늘의 운영","배정된 근무 지역의 출퇴근 현황을 확인합니다."],
+      daily:["운영관리","출퇴근 관리","일별 출퇴근 현황","기록이 있는 직원의 출퇴근 시간과 상태를 확인하고 수정합니다."],
+      employees:["조직관리","직원 관리","배정 직원","현재 조회일의 배정 정보만 표시합니다."],
+      monthly:["운영관리","월간 출근부","월간 출퇴근표","직원별 월간 기록을 조회하고 출력합니다."],
+      scope:["관리자 설정","지역 배정","지역 제한 관리자","제한 계정별 조회·수정 가능 지역을 설정합니다."],
+      audit:["관리자 설정","수정 이력","관리자 수정 이력","관리자 계정과 변경 전후 내용을 확인합니다."]
     };
-    const pages = {
-      dashboard: ["운영관리", "대시보드", "오늘의 운영", "배정된 근무 지역의 출퇴근 현황을 확인합니다."],
-      daily: ["운영관리", "출퇴근 관리", "일별 출퇴근 현황", "기록이 있는 직원의 출퇴근 시간과 상태를 확인하고 수정합니다."],
-      employees: ["조직관리", "직원 관리", "배정 직원", "현재 조회일의 배정 정보만 표시합니다."],
-      monthly: ["운영관리", "월간 출근부", "월간 출퇴근표", "직원별 월간 기록을 조회하고 출력합니다."],
-      scope: ["관리자 설정", "지역 배정", "지역 제한 관리자", "제한 계정별 조회·수정 가능 지역을 설정합니다."],
-      audit: ["관리자 설정", "수정 이력", "관리자 수정 이력", "관리자 계정과 변경 전후 내용을 확인합니다."]
-    };
-    function setTab(tab, options = {}) {
-      state.tab = tab; state.search = ""; state.status = "all"; state.page = 1;
-      if (options.site != null) state.site = String(options.site);
-      if (options.status) state.status = options.status;
-      if (options.day) state.day = options.day;
-      if (tab === "dashboard") state.day = today();
+    function setTab(tab,options={}){
+      state.tab=tab;state.search="";state.status="all";state.page=1;
+      if(options.site!=null)state.site=String(options.site);
+      if(options.status)state.status=options.status;
+      if(options.day)state.day=options.day;
+      if(tab==="dashboard")state.day=today();
       load();
     }
-    function navigation() {
-      const groups = manage ? [["관리자 설정", [["scope", "지역 배정", "pin"], ["audit", "수정 이력", "file"]]]] :
-        [["운영관리", [["dashboard", "대시보드", "home"], ["daily", "출퇴근 관리", "calendar"], ["monthly", "월간 출근부", "file"]]],
-        ["조직관리", [["employees", "직원 관리", "users"]]]];
-      $("nav").replaceChildren(...groups.map(([label, links]) => {
-        const g = make("div", null, "nav-group"); g.append(make("p", label, "nav-title"));
-        links.forEach(([id, name, glyph]) => { const b = make("button", null, "nav-item" + (state.tab === id ? " active" : "")); b.type = "button"; if (state.tab === id) b.setAttribute("aria-current", "page"); b.append(icon(glyph), make("span", name)); b.onclick = () => setTab(id); g.append(b) }); return g;
+    function navigation(){
+      const groups=manage?[["관리자 설정",[["scope","지역 배정","pin"],["audit","수정 이력","file"]]]]:
+        [["운영관리",[["dashboard","대시보드","home"],["daily","출퇴근 관리","calendar"],["monthly","월간 출근부","file"]]],
+         ["조직관리",[["employees","직원 관리","users"]]]];
+      $("nav").replaceChildren(...groups.map(([label,links])=>{
+        const g=make("div",null,"nav-group");g.append(make("p",label,"nav-title"));
+        links.forEach(([id,name,glyph])=>{const b=make("button",null,"nav-item"+(state.tab===id?" active":""));b.type="button";if(state.tab===id)b.setAttribute("aria-current","page");b.append(icon(glyph),make("span",name));b.onclick=()=>setTab(id);g.append(b)});return g;
       }));
-      const [crumb, label, title, description] = pages[state.tab];
-      $("crumb").textContent = crumb; $("crumbPage").textContent = label; $("topTitle").textContent = label; $("title").textContent = title; $("subtitle").textContent = description;
+      const [crumb,label,title,description]=pages[state.tab];
+      $("crumb").textContent=crumb;$("crumbPage").textContent=label;$("topTitle").textContent=label;$("title").textContent=title;$("subtitle").textContent=description;
       $("headingActions").replaceChildren();
-      $("topDate").textContent = today().replaceAll("-", ".");
+      $("topDate").textContent=today().replaceAll("-",".");
     }
-    function panel(title = null, sub = null) {
-      const p = make("section", null, "panel");
-      if (title) { const h = make("div", null, "panel-head"); h.append(make("h2", title)); if (sub) h.append(make("span", sub, "muted")); p.append(h) }
+    function panel(title=null,sub=null){
+      const p=make("section",null,"panel");
+      if(title){const h=make("div",null,"panel-head");h.append(make("h2",title));if(sub)h.append(make("span",sub,"muted"));p.append(h)}
       return p;
     }
-    function field(label, node, grow = false) { const l = make("label", label, "field" + (grow ? " grow" : "")); l.append(node); return l }
-    function select(options, value) { const s = make("select"); for (const [v, t] of options) { const o = make("option", t); o.value = String(v); s.append(o) } s.value = String(value); return s }
-    function badge(text, style = "") { return make("span", text, "badge " + style) }
-    function table(headers, rows) {
-      const wrap = make("div", null, "scroll"), t = make("table", null, "data-table"), head = make("thead"), tr = make("tr"), body = make("tbody");
-      headers.forEach(h => { const th = make("th", h); th.scope = "col"; tr.append(th) }); head.append(tr);
-      for (const row of rows) { const tr = make("tr"); for (const value of row) { const td = make("td"); if (value instanceof Node) td.append(value); else td.textContent = value ?? "—"; tr.append(td) } body.append(tr) }
-      t.append(head, body); wrap.append(t); return wrap;
+    function field(label,node,grow=false){const l=make("label",label,"field"+(grow?" grow":""));l.append(node);return l}
+    function select(options,value){const s=make("select");for(const [v,t] of options){const o=make("option",t);o.value=String(v);s.append(o)}s.value=String(value);return s}
+    function badge(text,style=""){return make("span",text,"badge "+style)}
+    function table(headers,rows){
+      const wrap=make("div",null,"scroll"),t=make("table",null,"data-table"),head=make("thead"),tr=make("tr"),body=make("tbody");
+      headers.forEach(h=>{const th=make("th",h);th.scope="col";tr.append(th)});head.append(tr);
+      for(const row of rows){const tr=make("tr");for(const value of row){const td=make("td");if(value instanceof Node)td.append(value);else td.textContent=value??"—";tr.append(td)}body.append(tr)}
+      t.append(head,body);wrap.append(t);return wrap;
     }
-    function empty(message = "조회된 기록이 없습니다.") { return make("div", message, "empty") }
-    const key = (id, site) => String(id) + "|" + String(site);
-    function range() {
-      if (state.tab === "monthly") {
-        const [y, m] = state.month.split("-").map(Number);
-        return [state.month + "-01", state.month + "-" + String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, "0")];
-      } return [state.day, state.day];
+    function empty(message="조회된 기록이 없습니다."){return make("div",message,"empty")}
+    const key=(id,site)=>String(id)+"|"+String(site);
+    function range(){
+      if(state.tab==="monthly"){
+        const [y,m]=state.month.split("-").map(Number);
+        return [state.month+"-01",state.month+"-"+String(new Date(Date.UTC(y,m,0)).getUTCDate()).padStart(2,"0")];
+      }return [state.day,state.day];
     }
-    function readArgs() { const [from, to] = range(); return { p_from: from, p_to: to, p_workplace_id: state.site ? Number(state.site) : null, p_preview_admin_id: preview || null } }
-    async function load() {
-      const seq = ++state.serial; navigation(); showError(); state.data = null;
+    function readArgs(){const [from,to]=range();return {p_from:from,p_to:to,p_workplace_id:state.site?Number(state.site):null,p_preview_admin_id:preview||null}}
+    async function load(){
+      const seq=++state.serial;navigation();showError();state.data=null;
       $("content").replaceChildren(empty("불러오는 중…"));
-      try {
-        if (manage) {
-          if (state.tab === "scope") {
-            const result = await rpc("regional_admin_owner_list");
-            if (seq !== state.serial) return; state.managerData = result; renderScope();
-          } else await renderAudit(seq);
+      try{
+        if(manage){
+          if(state.tab==="scope"){
+            const result=await rpc("regional_admin_owner_list");
+            if(seq!==state.serial)return;state.managerData=result;renderScope();
+          }else await renderAudit(seq);
           return;
         }
-        const result = await rpc("regional_admin_attendance_rows", readArgs());
-        if (seq !== state.serial) return;
-        if (!result?.profile?.id) throw new Error("REGIONAL_ADMIN_REQUIRED");
-        state.data = { profile: result.profile, workplaces: result.workplaces || [], employees: result.employees || [], attendance: result.attendance || [] };
-        const name = state.data.profile.name || "지역 관리자";
-        $("identity").textContent = name + (previewOnly ? " · 제한 보기" : "");
-        $("avatar").textContent = name[0]; $("sideInfo").textContent = "배정 근무 지역 " + state.data.workplaces.length + "곳";
+        const result=await rpc("regional_admin_attendance_rows",readArgs());
+        if(seq!==state.serial)return;
+        if(!result?.profile?.id)throw new Error("REGIONAL_ADMIN_REQUIRED");
+        state.data={profile:result.profile,workplaces:result.workplaces||[],employees:result.employees||[],attendance:result.attendance||[]};
+        const name=state.data.profile.name||"지역 관리자";
+        $("identity").textContent=name+(previewOnly?" · 제한 보기":"");
+        $("avatar").textContent=name[0];$("sideInfo").textContent="배정 근무 지역 "+state.data.workplaces.length+"곳";
         render();
-      } catch (e) { if (seq === state.serial) { $("content").replaceChildren(); showError(e) } }
+      }catch(e){if(seq===state.serial){$("content").replaceChildren();showError(e)}}
     }
-    function filters({ month = false, status = false, search = true, onSearch = () => { } } = {}) {
-      const p = panel(), bar = make("div", null, "panel-body toolbar"), d = make("input");
-      d.type = month ? "month" : "date"; d.value = month ? state.month : state.day;
-      if (!month) d.max = today();
-      d.onchange = () => { if (!d.value) { d.value = month ? state.month : state.day; return } if (month) state.month = d.value; else state.day = d.value; state.page = 1; load() };
-      const site = select([["", "전체 배정 지역"], ...state.data.workplaces.map(w => [w.id, w.name])], state.site);
-      site.onchange = () => { state.site = site.value; state.page = 1; load() };
-      bar.append(field(month ? "조회 월" : "조회일", d), field("근무 지역", site));
-      if (status) { const s = select([["all", "전체 상태"], ["working", "근무 중"], ["done", "퇴근 완료"], ["late", "지각"], ["early_leave", "조퇴"], ["missing", "기록 없음"]], state.status); s.onchange = () => { state.status = s.value; state.page = 1; onSearch() }; bar.append(field("근태 상태", s)) }
-      if (search) { const s = make("input"); s.type = "search"; s.placeholder = "직원명 또는 지역명 검색"; s.value = state.search; s.oninput = () => { state.search = s.value; state.page = 1; onSearch() }; bar.append(field("검색", s, true)) }
-      bar.append(button("새로고침", () => load(), "", "refresh"));
-      p.append(bar); return p;
+    function filters({month=false,status=false,search=true,onSearch=()=>{}}={}){
+      const p=panel(),bar=make("div",null,"panel-body toolbar"),d=make("input");
+      d.type=month?"month":"date";d.value=month?state.month:state.day;
+      if(!month)d.max=today();
+      d.onchange=()=>{if(!d.value){d.value=month?state.month:state.day;return}if(month)state.month=d.value;else state.day=d.value;state.page=1;load()};
+      const site=select([["","전체 배정 지역"],...state.data.workplaces.map(w=>[w.id,w.name])],state.site);
+      site.onchange=()=>{state.site=site.value;state.page=1;load()};
+      bar.append(field(month?"조회 월":"조회일",d),field("근무 지역",site));
+      if(status){const s=select([["all","전체 상태"],["working","근무 중"],["done","퇴근 완료"],["late","지각"],["early_leave","조퇴"],["missing","기록 없음"]],state.status);s.onchange=()=>{state.status=s.value;state.page=1;onSearch()};bar.append(field("근태 상태",s))}
+      if(search){const s=make("input");s.type="search";s.placeholder="직원명 또는 지역명 검색";s.value=state.search;s.oninput=()=>{state.search=s.value;state.page=1;onSearch()};bar.append(field("검색",s,true))}
+      bar.append(button("새로고침",()=>load(),"","refresh"));
+      p.append(bar);return p;
     }
-    function includesSearch(...values) { const q = state.search.trim().toLocaleLowerCase("ko"); return !q || values.some(v => String(v ?? "").toLocaleLowerCase("ko").includes(q)) }
-    function grouped(data) {
-      const map = new Map();
-      for (const e of data.employees) { const k = key(e.id, e.workplace_id); if (!map.has(k)) map.set(k, { id: e.id, name: e.name, workplace_id: e.workplace_id, workplace_name: e.workplace_name, records: [] }) }
-      for (const r of data.attendance) {
-        const k = key(r.user_id, r.workplace_id);
+    function includesSearch(...values){const q=state.search.trim().toLocaleLowerCase("ko");return !q||values.some(v=>String(v??"").toLocaleLowerCase("ko").includes(q))}
+    function grouped(data){
+      const map=new Map();
+      for(const e of data.employees){const k=key(e.id,e.workplace_id);if(!map.has(k))map.set(k,{id:e.id,name:e.name,workplace_id:e.workplace_id,workplace_name:e.workplace_name,records:[]})}
+      for(const r of data.attendance){
+        const k=key(r.user_id,r.workplace_id);
         // Never add employees outside the scoped API result; old rows are also returned only with a valid assignment.
-        if (!map.has(k)) map.set(k, { id: r.user_id, name: r.employee_name, workplace_id: r.workplace_id, workplace_name: r.workplace_name, records: [] });
+        if(!map.has(k))map.set(k,{id:r.user_id,name:r.employee_name,workplace_id:r.workplace_id,workplace_name:r.workplace_name,records:[]});
         map.get(k).records.push(r);
       }
-      return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, "ko") || a.workplace_name.localeCompare(b.workplace_name, "ko"));
+      return [...map.values()].sort((a,b)=>a.name.localeCompare(b.name,"ko")||a.workplace_name.localeCompare(b.workplace_name,"ko"));
     }
-    function terminalState(r) { if (!r) return "missing"; if (r.check_out_time) return "done"; if (r.check_in_time) return "working"; return "missing" }
-    function latest(records) { return [...records].sort((a, b) => (Date.parse(b.check_in_time) || 0) - (Date.parse(a.check_in_time) || 0) || Number(b.id) - Number(a.id))[0] }
-    function stats(groups, distinct = true) {
-      const buckets = distinct ? new Map() : null;
-      if (distinct) for (const g of groups) { const prev = buckets.get(String(g.id)) || []; buckets.set(String(g.id), prev.concat(g.records)) }
-      const all = distinct ? [...buckets.values()] : groups.map(g => g.records);
-      return {
-        total: all.length, working: all.filter(a => terminalState(latest(a)) === "working").length, done: all.filter(a => terminalState(latest(a)) === "done").length,
-        late: all.filter(a => a.some(r => r.status === "late")).length, missing: all.filter(a => !a.some(r => r.check_in_time)).length
-      };
+    function terminalState(r){if(!r)return"missing";if(r.check_out_time)return"done";if(r.check_in_time)return"working";return"missing"}
+    function latest(records){return [...records].sort((a,b)=>(Date.parse(b.check_in_time)||0)-(Date.parse(a.check_in_time)||0)||Number(b.id)-Number(a.id))[0]}
+    function stats(groups,distinct=true){
+      const buckets=distinct?new Map():null;
+      if(distinct)for(const g of groups){const prev=buckets.get(String(g.id))||[];buckets.set(String(g.id),prev.concat(g.records))}
+      const all=distinct?[...buckets.values()]:groups.map(g=>g.records);
+      return {total:all.length,working:all.filter(a=>terminalState(latest(a))==="working").length,done:all.filter(a=>terminalState(latest(a))==="done").length,
+        late:all.filter(a=>a.some(r=>r.status==="late")).length,missing:all.filter(a=>!a.some(r=>r.check_in_time)).length};
     }
-    function statCards(counts, clickable = false) {
-      const cards = make("div", null, "stats");
-      const items = [["배정 직원", counts.total, "users", "", "all"], ["근무 중", counts.working, "clock", "", "working"], ["퇴근 완료", counts.done, "check", "green", "done"], ["지각 기록", counts.late, "alert", "orange", "late"], ["기록 없음", counts.missing, "file", "gray", "missing"]];
-      for (const [label, n, glyph, cls, filter] of items) {
-        const card = make(clickable ? "button" : "div", null, "stat " + cls);
-        if (clickable) { card.type = "button"; card.style.textAlign = "left"; card.onclick = () => setTab("daily", { status: filter }) }
-        const top = make("div", null, "stat-top"), i = make("span", null, "stat-icon"); i.append(icon(glyph)); top.append(make("span", label), i); card.append(top, make("strong", n + "명")); cards.append(card);
-      } return cards;
+    function statCards(counts,clickable=false){
+      const cards=make("div",null,"stats");
+      const items=[["배정 직원",counts.total,"users","","all"],["근무 중",counts.working,"clock","","working"],["퇴근 완료",counts.done,"check","green","done"],["지각 기록",counts.late,"alert","orange","late"],["기록 없음",counts.missing,"file","gray","missing"]];
+      for(const [label,n,glyph,cls,filter] of items){
+        const card=make(clickable?"button":"div",null,"stat "+cls);
+        if(clickable){card.type="button";card.style.textAlign="left";card.onclick=()=>setTab("daily",{status:filter})}
+        const top=make("div",null,"stat-top"),i=make("span",null,"stat-icon");i.append(icon(glyph));top.append(make("span",label),i);card.append(top,make("strong",n+"명"));cards.append(card);
+      }return cards;
     }
-    function render() {
-      if (state.tab === "dashboard") renderDashboard();
-      if (state.tab === "daily") renderDaily();
-      if (state.tab === "employees") renderEmployees();
-      if (state.tab === "monthly") renderMonthly();
+    function render(){
+      if(state.tab==="dashboard")renderDashboard();
+      if(state.tab==="daily")renderDaily();
+      if(state.tab==="employees")renderEmployees();
+      if(state.tab==="monthly")renderMonthly();
     }
-    function renderDashboard() {
-      const d = state.data, groups = grouped(d), root = $("content"); root.replaceChildren(filters({ search: false }), statCards(stats(groups), true));
-      const s = panel("지역별 운영 현황", "배정 지역별 조회일 기록 기준");
-      const rows = d.workplaces.filter(w => !state.site || String(w.id) === state.site).map(w => {
-        const g = groups.filter(e => String(e.workplace_id) === String(w.id)), c = stats(g, false);
-        const site = make("span", null, "site-name"), i = make("span", null, "site-icon"); i.append(icon("building")); site.append(i, make("strong", w.name));
-        const prog = make("div", null, "progress"), bar = make("span"); bar.style.width = (c.total ? Math.round((c.working + c.done) / c.total * 100) : 0) + "%"; prog.append(bar);
-        return [site, c.total + "명", c.working + "명", c.done + "명", c.late + "명", c.missing + "명", prog, button("상세 보기", () => setTab("daily", { site: w.id }), "small")];
+    function renderDashboard(){
+      const d=state.data,groups=grouped(d),root=$("content");root.replaceChildren(filters({search:false}),statCards(stats(groups),true));
+      const s=panel("지역별 운영 현황","배정 지역별 조회일 기록 기준");
+      const rows=d.workplaces.filter(w=>!state.site||String(w.id)===state.site).map(w=>{
+        const g=groups.filter(e=>String(e.workplace_id)===String(w.id)),c=stats(g,false);
+        const site=make("span",null,"site-name"),i=make("span",null,"site-icon");i.append(icon("building"));site.append(i,make("strong",w.name));
+        const prog=make("div",null,"progress"),bar=make("span");bar.style.width=(c.total?Math.round((c.working+c.done)/c.total*100):0)+"%";prog.append(bar);
+        return [site,c.total+"명",c.working+"명",c.done+"명",c.late+"명",c.missing+"명",prog,button("상세 보기",()=>setTab("daily",{site:w.id}),"small")];
       });
-      s.append(rows.length ? table(["근무 지역", "배정", "근무 중", "퇴근", "지각", "기록 없음", "출근 기록 비율", "관리"], rows) : empty("배정된 지역이 없습니다.")); root.append(s);
-      const recent = panel("최근 출퇴근 기록", "조회일 · 최근 기록 최대 8건");
-      const list = [...d.attendance].sort((a, b) => (Date.parse(b.check_out_time || b.check_in_time) || 0) - (Date.parse(a.check_out_time || a.check_in_time) || 0)).slice(0, 8);
-      recent.append(list.length ? table(["직원", "근무 지역", "출근", "퇴근", "상태", "관리"], list.map(r => recordCells(r, false))) : empty());
-      root.append(recent, make("p", "기록 없음은 결근·휴무·연차의 확정 상태가 아닙니다. 지각 건수는 근무 중·퇴근 완료와 중복될 수 있습니다.", "muted"));
+      s.append(rows.length?table(["근무 지역","배정","근무 중","퇴근","지각","기록 없음","출근 기록 비율","관리"],rows):empty("배정된 지역이 없습니다."));root.append(s);
+      const recent=panel("최근 출퇴근 기록","조회일 · 최근 기록 최대 8건");
+      const list=[...d.attendance].sort((a,b)=>(Date.parse(b.check_out_time||b.check_in_time)||0)-(Date.parse(a.check_out_time||a.check_in_time)||0)).slice(0,8);
+      recent.append(list.length?table(["직원","근무 지역","출근","퇴근","상태","관리"],list.map(r=>recordCells(r,false))):empty());
+      root.append(recent,make("p","기록 없음은 결근·휴무·연차의 확정 상태가 아닙니다. 지각 건수는 근무 중·퇴근 완료와 중복될 수 있습니다.","muted"));
     }
-    function recordCells(r, withDate = true) {
-      const out = make("span", time(r.check_out_time)); if (nextDay(r)) { out.append(document.createTextNode(" "), badge("익일", "nextday")) }
-      const status = make("div", null); status.append(badge(statuses[r.status] || r.status, r.status)); if (r.is_auto_closed) { status.append(document.createTextNode(" "), badge("자동", "auto")) }
-      return [make("strong", r.employee_name), r.workplace_name, ...(withDate ? [r.work_date] : []), time(r.check_in_time), out, status, writable ? button("수정", () => openEdit(r), "small", "edit") : "보기 전용"];
+    function recordCells(r,withDate=true){
+      const out=make("span",time(r.check_out_time));if(nextDay(r)){out.append(document.createTextNode(" "),badge("익일","nextday"))}
+      const status=make("div",null);status.append(badge(statuses[r.status]||r.status,r.status));if(r.is_auto_closed){status.append(document.createTextNode(" "),badge("자동","auto"))}
+      return [make("strong",r.employee_name),r.workplace_name,...(withDate?[r.work_date]:[]),time(r.check_in_time),out,status,writable?button("수정",()=>openEdit(r),"small","edit"):"보기 전용"];
     }
-    function paged(list, area, headers, rows) {
-      const total = list.length, pages = Math.max(1, Math.ceil(total / state.pageSize)); state.page = Math.min(state.page, pages);
-      const start = (state.page - 1) * state.pageSize;
-      area.replaceChildren(list.length ? table(headers, list.slice(start, start + state.pageSize).map(rows)) : empty());
-      const foot = make("div", null, "panel-head"); foot.append(make("span", "전체 " + total + "건 · " + state.page + " / " + pages + " 페이지", "muted"));
-      const actions = make("div", null, "toolbar"), prev = button("이전", () => { state.page--; paged(list, area, headers, rows) }, "small"), next = button("다음", () => { state.page++; paged(list, area, headers, rows) }, "small"); prev.disabled = state.page <= 1; next.disabled = state.page >= pages; actions.append(prev, next); foot.append(actions); area.append(foot);
+    function paged(list,area,headers,rows){
+      const total=list.length,pages=Math.max(1,Math.ceil(total/state.pageSize));state.page=Math.min(state.page,pages);
+      const start=(state.page-1)*state.pageSize;
+      area.replaceChildren(list.length?table(headers,list.slice(start,start+state.pageSize).map(rows)):empty());
+      const foot=make("div",null,"panel-head");foot.append(make("span","전체 "+total+"건 · "+state.page+" / "+pages+" 페이지","muted"));
+      const actions=make("div",null,"toolbar"),prev=button("이전",()=>{state.page--;paged(list,area,headers,rows)},"small"),next=button("다음",()=>{state.page++;paged(list,area,headers,rows)},"small");prev.disabled=state.page<=1;next.disabled=state.page>=pages;actions.append(prev,next);foot.append(actions);area.append(foot);
     }
-    function renderDaily() {
-      const data = state.data, g = grouped(data), root = $("content"), s = panel("출퇴근 기록", "기존 기록만 수정할 수 있습니다."), area = make("div");
-      const rows = g.flatMap(e => e.records.length ? e.records.map(r => ({ record: r, employee: e })) : [{ record: null, employee: e }]);
-      const update = () => {
-        const list = rows.filter(({ employee: e, record: r }) => includesSearch(e.name, e.workplace_name) &&
-          (state.status === "all" || state.status === "missing" && !r || state.status === "working" && terminalState(r) === "working" || state.status === "done" && terminalState(r) === "done" || (["late", "early_leave"].includes(state.status) && r?.status === state.status)));
-        paged(list, area, ["직원명", "근무 지역", "근무일", "출근", "퇴근", "상태", "관리"], ({ record: r, employee: e }) => r ? recordCells(r) :
-          [make("strong", e.name), e.workplace_name, state.day, "—", "—", badge("기록 없음", "missing"), "—"]);
+    function renderDaily(){
+      const data=state.data,g=grouped(data),root=$("content"),s=panel("출퇴근 기록","기존 기록만 수정할 수 있습니다."),area=make("div");
+      const rows=g.flatMap(e=>e.records.length?e.records.map(r=>({record:r,employee:e})): [{record:null,employee:e}]);
+      const update=()=>{
+        const list=rows.filter(({employee:e,record:r})=>includesSearch(e.name,e.workplace_name)&&
+          (state.status==="all"||state.status==="missing"&&!r||state.status==="working"&&terminalState(r)==="working"||state.status==="done"&&terminalState(r)==="done"||(["late","early_leave"].includes(state.status)&&r?.status===state.status)));
+        paged(list,area,["직원명","근무 지역","근무일","출근","퇴근","상태","관리"],({record:r,employee:e})=>r?recordCells(r):
+          [make("strong",e.name),e.workplace_name,state.day,"—","—",badge("기록 없음","missing"),"—"]);
       };
-      root.replaceChildren(filters({ status: true, onSearch: update }), statCards(stats(g)), s); s.append(area); update();
+      root.replaceChildren(filters({status:true,onSearch:update}),statCards(stats(g)),s);s.append(area);update();
     }
-    function renderEmployees() {
-      const root = $("content"), g = grouped(state.data), s = panel("배정 직원 목록", "직원명 · 근무 지역"), area = make("div");
-      const update = () => {
-        const list = g.filter(e => includesSearch(e.name, e.workplace_name)); paged(list, area, ["직원명", "배정 근무 지역", "조회일 기록", "관리"], e => [make("strong", e.name), e.workplace_name,
-        e.records.length ? badge("기록 " + e.records.length + "건", "working") : badge("기록 없음", "missing"), button("출퇴근 보기", () => { state.tab = "daily"; state.site = String(e.workplace_id); state.status = "all"; state.search = e.name; state.page = 1; load() }, "small")]);
-      };
-      root.replaceChildren(filters({ onSearch: update }), s); s.append(area); update();
+    function renderEmployees(){
+      const root=$("content"),g=grouped(state.data),s=panel("배정 직원 목록","직원명 · 근무 지역"),area=make("div");
+      const update=()=>{const list=g.filter(e=>includesSearch(e.name,e.workplace_name));paged(list,area,["직원명","배정 근무 지역","조회일 기록","관리"],e=>[make("strong",e.name),e.workplace_name,
+        e.records.length?badge("기록 "+e.records.length+"건", "working"):badge("기록 없음","missing"),button("출퇴근 보기",()=>{state.tab="daily";state.site=String(e.workplace_id);state.status="all";state.search=e.name;state.page=1;load()},"small")]);};
+      root.replaceChildren(filters({onSearch:update}),s);s.append(area);update();
     }
-    function monthTable(groups, from, to, printing = false) {
-      const days = Number(to.slice(-2)), t = make("table", null, "month"), head = make("thead"), tr = make("tr"), body = make("tbody");
-      const first = make("th", printing ? "구분" : "직원 / 근무 지역", "name-col"); first.scope = "col"; tr.append(first);
-      for (let i = 1; i <= days; i++) { const date = from.slice(0, 8) + String(i).padStart(2, "0"), week = new Date(date + "T00:00:00Z").getUTCDay(), th = make("th", i, week === 0 || week === 6 ? "weekend" : ""); th.scope = "col"; th.append(make("span", ["일", "월", "화", "수", "목", "금", "토"][week], "day-label")); tr.append(th) } head.append(tr);
-      for (const e of groups) {
-        const row = make("tr"), name = make("td", null, "name-col");
-        name.append(make("strong", printing ? "출퇴근" : e.name)); if (!printing) name.append(make("small", e.workplace_name)); row.append(name);
-        const map = new Map(); for (const r of e.records) { const a = map.get(r.work_date) || []; a.push(r); map.set(r.work_date, a) }
-        for (let i = 1; i <= days; i++) {
-          const date = from.slice(0, 8) + String(i).padStart(2, "0"), a = map.get(date) || [], cell = make("td"); if (a.some(nextDay)) cell.classList.add("overnight");
-          for (const r of a) {
-            const clickable = writable && !printing, entry = make(clickable ? "button" : "div", null, "record-btn" + (clickable ? " editable" : ""));
-            entry.append(make("div", time(r.check_in_time)), make("div", time(r.check_out_time))); entry.title = (nextDay(r) ? "익일 퇴근 · " : "") + (statuses[r.status] || r.status);
-            if (clickable) { entry.type = "button"; entry.setAttribute("aria-label", e.name + " " + date + " 출퇴근 수정"); entry.onclick = () => openEdit(r) } cell.append(entry)
-          }
+    function monthTable(groups,from,to,printing=false){
+      const days=Number(to.slice(-2)),t=make("table",null,"month"),head=make("thead"),tr=make("tr"),body=make("tbody");
+      const first=make("th",printing?"구분":"직원 / 근무 지역","name-col");first.scope="col";tr.append(first);
+      for(let i=1;i<=days;i++){const date=from.slice(0,8)+String(i).padStart(2,"0"),week=new Date(date+"T00:00:00Z").getUTCDay(),th=make("th",i,week===0||week===6?"weekend":"");th.scope="col";th.append(make("span",["일","월","화","수","목","금","토"][week],"day-label"));tr.append(th)}head.append(tr);
+      for(const e of groups){
+        const row=make("tr"),name=make("td",null,"name-col");
+        name.append(make("strong",printing?"출퇴근":e.name));if(!printing)name.append(make("small",e.workplace_name));row.append(name);
+        const map=new Map();for(const r of e.records){const a=map.get(r.work_date)||[];a.push(r);map.set(r.work_date,a)}
+        for(let i=1;i<=days;i++){const date=from.slice(0,8)+String(i).padStart(2,"0"),a=map.get(date)||[],cell=make("td");if(a.some(nextDay))cell.classList.add("overnight");
+          for(const r of a){const clickable=writable&&!printing,entry=make(clickable?"button":"div",null,"record-btn"+(clickable?" editable":""));
+            entry.append(make("div",time(r.check_in_time)),make("div",time(r.check_out_time)));entry.title=(nextDay(r)?"익일 퇴근 · ":"")+ (statuses[r.status]||r.status);
+            if(clickable){entry.type="button";entry.setAttribute("aria-label",e.name+" "+date+" 출퇴근 수정");entry.onclick=()=>openEdit(r)}cell.append(entry)}
           row.append(cell);
-        } body.append(row);
-      } t.append(head, body); return t;
+        }body.append(row);
+      }t.append(head,body);return t;
     }
-    function printMonthly(groups) {
-      if (!groups.length) return;
-      const [from, to] = range(), root = $("printRoot"); root.replaceChildren();
-      for (const g of groups) { const page = make("section", null, "print-page"); page.append(make("h1", state.month.slice(0, 4) + "년 " + Number(state.month.slice(5)) + "월 출퇴근표"), make("p", g.workplace_name + " · " + g.name), monthTable([g], from, to, true)); const legend = make("div", "보라색: 익일 퇴근 · 빈칸: 기록 없음", "legend"); page.append(legend); root.append(page) }
-      document.body.classList.add("print-month"); window.print();
+    function printMonthly(groups){
+      if(!groups.length)return;
+      const [from,to]=range(),root=$("printRoot");root.replaceChildren();
+      for(const g of groups){const page=make("section",null,"print-page");page.append(make("h1",state.month.slice(0,4)+"년 "+Number(state.month.slice(5))+"월 출퇴근표"),make("p",g.workplace_name+" · "+g.name),monthTable([g],from,to,true));const legend=make("div","보라색: 익일 퇴근 · 빈칸: 기록 없음","legend");page.append(legend);root.append(page)}
+      document.body.classList.add("print-month");window.print();
       // Keep the print DOM until the browser fires afterprint (including asynchronous print dialogs).
     }
-    window.addEventListener("afterprint", () => { document.body.classList.remove("print-month"); $("printRoot").replaceChildren() });
-    function renderMonthly() {
-      const root = $("content"), groups = grouped(state.data), [from, to] = range(), p = panel("월간 출퇴근표"), area = make("div"), tools = make("div", null, "panel-head noprint");
-      const legend = make("span", null, "legend"); const l = make("span"); l.append(make("i"), document.createTextNode("익일 퇴근")); legend.append(l, make("span", "빈칸: 기록 없음 (연차·결근 미확정)"));
-      const print = button("선택 결과 인쇄", () => printMonthly(groups.filter(e => includesSearch(e.name, e.workplace_name))), "primary", "print"); tools.append(legend, print);
-      const update = () => { const list = groups.filter(e => includesSearch(e.name, e.workplace_name)), wrap = make("div", null, "scroll"); print.disabled = !list.length; wrap.append(monthTable(list, from, to)); area.replaceChildren(list.length ? wrap : empty("조회 조건에 해당하는 직원이 없습니다.")); };
-      root.replaceChildren(filters({ month: true, onSearch: update }), p); p.append(tools, area); update();
-      if (writable) p.append(make("div", "기록이 있는 날짜의 시간을 클릭하면 수정할 수 있습니다.", "panel-body muted"));
+    window.addEventListener("afterprint",()=>{document.body.classList.remove("print-month");$("printRoot").replaceChildren()});
+    function renderMonthly(){
+      const root=$("content"),groups=grouped(state.data),[from,to]=range(),p=panel("월간 출퇴근표"),area=make("div"),tools=make("div",null,"panel-head noprint");
+      const legend=make("span",null,"legend");const l=make("span");l.append(make("i"),document.createTextNode("익일 퇴근"));legend.append(l,make("span","빈칸: 기록 없음 (연차·결근 미확정)"));
+      const print=button("선택 결과 인쇄",()=>printMonthly(groups.filter(e=>includesSearch(e.name,e.workplace_name))),"primary","print");tools.append(legend,print);
+      const update=()=>{const list=groups.filter(e=>includesSearch(e.name,e.workplace_name)),wrap=make("div",null,"scroll");print.disabled=!list.length;wrap.append(monthTable(list,from,to));area.replaceChildren(list.length?wrap:empty("조회 조건에 해당하는 직원이 없습니다."));};
+      root.replaceChildren(filters({month:true,onSearch:update}),p);p.append(tools,area);update();
+      if(writable)p.append(make("div","기록이 있는 날짜의 시간을 클릭하면 수정할 수 있습니다.","panel-body muted"));
     }
-    function localValue(value, original) {
-      if (!value) return null;
-      const normalized = value.length === 16 ? value + ":00" : value;
-      return normalized === kst(original).slice(0, 19) ? original : normalized + "+09:00";
+    function localValue(value,original){
+      if(!value)return null;
+      const normalized=value.length===16?value+":00":value;
+      return normalized===kst(original).slice(0,19)?original:normalized+"+09:00";
     }
-    function openEdit(record) {
-      if (!writable || !state.data?.attendance.some(r => String(r.id) === String(record.id))) return;
-      state.editing = record; $("editName").textContent = record.employee_name; $("editAvatar").textContent = (record.employee_name || "?")[0];
-      $("editDescription").textContent = record.workplace_name + " · " + record.work_date + " · 기록 #" + record.id;
-      $("start").value = kst(record.check_in_time).slice(0, 19); $("end").value = kst(record.check_out_time).slice(0, 19);
-      $("status").value = record.status; $("reason").value = ""; $("memo").value = ""; $("editError").textContent = "";
+    function openEdit(record){
+      if(!writable||!state.data?.attendance.some(r=>String(r.id)===String(record.id)))return;
+      state.editing=record;$("editName").textContent=record.employee_name;$("editAvatar").textContent=(record.employee_name||"?")[0];
+      $("editDescription").textContent=record.workplace_name+" · "+record.work_date+" · 기록 #"+record.id;
+      $("start").value=kst(record.check_in_time).slice(0,19);$("end").value=kst(record.check_out_time).slice(0,19);
+      $("status").value=record.status;$("reason").value="";$("memo").value="";$("editError").textContent="";
       $("edit").showModal();
     }
-    $("closeEdit").onclick = $("cancel").onclick = () => { if (!$("save").disabled) $("edit").close() };
-    $("edit").addEventListener("cancel", event => { if ($("save").disabled) event.preventDefault() });
-    $("edit").addEventListener("close", () => { state.editing = null });
-    $("editForm").onsubmit = async event => {
-      event.preventDefault(); if (!writable || !state.editing || $("save").disabled) return;
-      const r = state.editing, reason = $("reason").value.trim();
-      if (!reason) { $("editError").textContent = "수정 사유를 입력해 주세요."; return }
-      $("save").disabled = true; $("editError").textContent = "";
-      try {
-        await rpc("regional_admin_save_attendance", { p_attendance_id: r.id, p_edit_token: r.edit_token, p_check_in_time: localValue($("start").value, r.check_in_time), p_check_out_time: localValue($("end").value, r.check_out_time), p_status: $("status").value, p_edit_reason: reason, p_memo: $("memo").value.trim() || null });
-        $("edit").close(); await load();
-      } catch (e) { $("editError").textContent = errText(e) } finally { $("save").disabled = false }
+    $("closeEdit").onclick=$("cancel").onclick=()=>{if(!$("save").disabled)$("edit").close()};
+    $("edit").addEventListener("cancel",event=>{if($("save").disabled)event.preventDefault()});
+    $("edit").addEventListener("close",()=>{state.editing=null});
+    $("editForm").onsubmit=async event=>{
+      event.preventDefault();if(!writable||!state.editing||$("save").disabled)return;
+      const r=state.editing,reason=$("reason").value.trim();
+      if(!reason){$("editError").textContent="수정 사유를 입력해 주세요.";return}
+      $("save").disabled=true;$("editError").textContent="";
+      try{
+        await rpc("regional_admin_save_attendance",{p_attendance_id:r.id,p_edit_token:r.edit_token,p_check_in_time:localValue($("start").value,r.check_in_time),p_check_out_time:localValue($("end").value,r.check_out_time),p_status:$("status").value,p_edit_reason:reason,p_memo:$("memo").value.trim()||null});
+        $("edit").close();await load();
+      }catch(e){$("editError").textContent=errText(e)}finally{$("save").disabled=false}
     };
-    function renderScope() {
-      const d = state.managerData, p = panel("지역 제한 관리자 계정"), body = make("div", null, "panel-body");
-      $("content").replaceChildren(p); p.append(body);
-      if (!d.accounts?.length) { body.append(empty("등록된 제한 관리자 계정이 없습니다.")); return }
-      for (const a of d.accounts) {
-        const card = make("article", null, "account-card"), head = make("div", null, "heading"), info = make("div"); info.append(make("h3", a.name + " · " + a.login_id), make("p", "배정 지역 " + a.workplace_ids.length + "곳", "muted")); head.append(info, badge(a.is_active ? "활성" : "비활성", a.is_active ? "working" : "missing"));
-        const chosen = new Set(a.workplace_ids.map(String)), selectedLabel = make("span", chosen.size + "곳 선택", "muted"), box = make("div", null, "scope-list"), search = make("input"); search.type = "search"; search.placeholder = "지역명 검색";
-        const sorted = [...d.workplaces].sort((x, y) => Number(chosen.has(String(y.id))) - Number(chosen.has(String(x.id))) || x.name.localeCompare(y.name, "ko"));
-        function redraw() { box.replaceChildren(); for (const w of sorted.filter(w => w.name.toLowerCase().includes(search.value.trim().toLowerCase()))) { const l = make("label", null, "scope-choice"), c = make("input"); c.type = "checkbox"; c.checked = chosen.has(String(w.id)); c.onchange = () => { if (c.checked) chosen.add(String(w.id)); else chosen.delete(String(w.id)); selectedLabel.textContent = chosen.size + "곳 선택" }; l.append(c, make("span", w.name)); box.append(l) } }
-        search.oninput = redraw; redraw(); const actions = make("div", null, "toolbar");
-        const save = button("지역 배정 저장", async () => { if (!confirm("선택한 " + chosen.size + "개 지역으로 조회·수정 범위를 변경할까요?")) return; save.disabled = true; try { await rpc("regional_admin_owner_set_workplaces", { p_admin_id: a.id, p_workplace_ids: [...chosen].map(Number) }); await load() } catch (e) { showError(e); save.disabled = false } }, "primary");
-        const link = make("a", "제한 보기", "btn"); link.href = "./admin-regional.html?preview=" + encodeURIComponent(a.id); actions.append(save, link, selectedLabel);
-        card.append(head, field("지역 검색", search), box, actions); body.append(card);
+    function renderScope(){
+      const d=state.managerData,p=panel("지역 제한 관리자 계정"),body=make("div",null,"panel-body");
+      $("content").replaceChildren(p);p.append(body);
+      if(!d.accounts?.length){body.append(empty("등록된 제한 관리자 계정이 없습니다."));return}
+      for(const a of d.accounts){
+        const card=make("article",null,"account-card"),head=make("div",null,"heading"),info=make("div");info.append(make("h3",a.name+" · "+a.login_id),make("p","배정 지역 "+a.workplace_ids.length+"곳","muted"));head.append(info,badge(a.is_active?"활성":"비활성",a.is_active?"working":"missing"));
+        const chosen=new Set(a.workplace_ids.map(String)),selectedLabel=make("span",chosen.size+"곳 선택","muted"),box=make("div",null,"scope-list"),search=make("input");search.type="search";search.placeholder="지역명 검색";
+        const sorted=[...d.workplaces].sort((x,y)=>Number(chosen.has(String(y.id)))-Number(chosen.has(String(x.id)))||x.name.localeCompare(y.name,"ko"));
+        function redraw(){box.replaceChildren();for(const w of sorted.filter(w=>w.name.toLowerCase().includes(search.value.trim().toLowerCase()))){const l=make("label",null,"scope-choice"),c=make("input");c.type="checkbox";c.checked=chosen.has(String(w.id));c.onchange=()=>{if(c.checked)chosen.add(String(w.id));else chosen.delete(String(w.id));selectedLabel.textContent=chosen.size+"곳 선택"};l.append(c,make("span",w.name));box.append(l)}}
+        search.oninput=redraw;redraw();const actions=make("div",null,"toolbar");
+        const save=button("지역 배정 저장",async()=>{if(!confirm("선택한 "+chosen.size+"개 지역으로 조회·수정 범위를 변경할까요?"))return;save.disabled=true;try{await rpc("regional_admin_owner_set_workplaces",{p_admin_id:a.id,p_workplace_ids:[...chosen].map(Number)});await load()}catch(e){showError(e);save.disabled=false}},"primary");
+        const link=make("a","제한 보기","btn");link.href="./admin-regional.html?preview="+encodeURIComponent(a.id);actions.append(save,link,selectedLabel);
+        card.append(head,field("지역 검색",search),box,actions);body.append(card);
       }
     }
-    const auditLabels = { check_in_time: "출근 시간", check_out_time: "퇴근 시간", status: "상태", work_date: "근무일", workplace_id: "근무지 ID", is_auto_closed: "자동 퇴근", auto_closed_at: "자동 퇴근 시각", auto_close_reason: "자동 퇴근 사유" };
-    function auditDiff(value) {
-      if (!value || !Object.keys(value).length) return "—";
-      const d = make("details", null, "log-diff"), dl = make("dl");
-      d.append(make("summary", Object.keys(value).length + "개 항목"));
-      for (const [k, v] of Object.entries(value)) { dl.append(make("dt", auditLabels[k] || k)); let result = v == null ? "—" : typeof v === "object" ? JSON.stringify(v) : String(v); if (v && ["check_in_time", "check_out_time", "auto_closed_at"].includes(k)) result = stamp(v); if (k === "status") result = statuses[v] || result; dl.append(make("dd", result)) }
-      d.append(dl); return d;
+    const auditLabels={check_in_time:"출근 시간",check_out_time:"퇴근 시간",status:"상태",work_date:"근무일",workplace_id:"근무지 ID",is_auto_closed:"자동 퇴근",auto_closed_at:"자동 퇴근 시각",auto_close_reason:"자동 퇴근 사유"};
+    function auditDiff(value){
+      if(!value||!Object.keys(value).length)return "—";
+      const d=make("details",null,"log-diff"),dl=make("dl");
+      d.append(make("summary",Object.keys(value).length+"개 항목"));
+      for(const [k,v] of Object.entries(value)){dl.append(make("dt",auditLabels[k]||k));let result=v==null?"—":typeof v==="object"?JSON.stringify(v):String(v);if(v&&["check_in_time","check_out_time","auto_closed_at"].includes(k))result=stamp(v);if(k==="status")result=statuses[v]||result;dl.append(make("dd",result))}
+      d.append(dl);return d;
     }
-    async function renderAudit(seq) {
-      const result = await rpc("admin_attendance_audit_list", { p_from: state.auditFrom, p_to: state.auditTo, p_before_id: state.auditCursor, p_limit: 100 });
-      if (seq !== state.serial) return; const p = panel(), bar = make("div", null, "panel-body toolbar"), from = make("input"), to = make("input"), search = make("input");
-      from.type = to.type = "date"; from.value = state.auditFrom; to.value = state.auditTo; search.type = "search"; search.value = state.auditSearch; search.placeholder = "계정·사유·기록 ID 검색";
-      bar.append(field("시작일", from), field("종료일", to), field("현재 조회 결과 검색", search, true), button("조회", () => { state.auditFrom = from.value; state.auditTo = to.value; state.auditCursor = null; state.auditStack = []; load() }, "primary", "search"));
-      p.append(bar); const logs = panel("수정 이력", "페이지당 최대 100건 · 수정 전후의 변경된 항목만 표시"), area = make("div"); logs.append(area); $("content").replaceChildren(p, logs);
-      function update() { const q = search.value.trim().toLowerCase(); state.auditSearch = search.value; const matches = (result || []).filter(a => !q || [a.actor_name, a.actor_email, a.actor_admin_id, a.attendance_id, a.edit_reason, a.edit_memo, a.employee_id].some(v => String(v ?? "").toLowerCase().includes(q))); area.replaceChildren(matches.length ? table(["수정 일시", "수정 계정", "대상 기록", "근무일", "작업", "수정 사유", "수정 전", "수정 후", "메모"], matches.map(a => { const who = make("div"); who.append(make("strong", a.actor_name || "—"), make("span", a.actor_email || a.actor_admin_id, "sub")); const target = make("div", "#" + a.attendance_id); if (a.employee_id) { const s = make("small", String(a.employee_id).slice(0, 8) + "…", "sub"); s.title = a.employee_id; target.append(s) } return [stamp(a.occurred_at), who, target, a.work_date, ({ insert: "등록", update: "수정", delete: "삭제", edit_detail: "수정 상세" })[a.event_type] || a.event_type, a.edit_reason || "—", auditDiff(a.before_data), auditDiff(a.after_data), a.edit_memo || "—"] })) : empty("조회된 로그가 없습니다.")); }
-      search.oninput = update; update(); const foot = make("div", null, "panel-head"), actions = make("div", null, "toolbar"); foot.append(make("span", "현재 " + (state.auditStack.length + 1) + "번째 페이지", "muted"));
-      const previous = button("이전 페이지", () => { state.auditCursor = state.auditStack.pop() ?? null; load() }, "small"), next = button("다음 페이지", () => { state.auditStack.push(state.auditCursor); state.auditCursor = result.at(-1).id; load() }, "small");
-      previous.disabled = state.auditStack.length === 0; next.disabled = (result || []).length < 100; actions.append(previous, next); foot.append(actions); logs.append(foot);
+    async function renderAudit(seq){
+      const result=await rpc("admin_attendance_audit_list",{p_from:state.auditFrom,p_to:state.auditTo,p_before_id:state.auditCursor,p_limit:100});
+      if(seq!==state.serial)return;const p=panel(),bar=make("div",null,"panel-body toolbar"),from=make("input"),to=make("input"),search=make("input");
+      from.type=to.type="date";from.value=state.auditFrom;to.value=state.auditTo;search.type="search";search.value=state.auditSearch;search.placeholder="계정·사유·기록 ID 검색";
+      bar.append(field("시작일",from),field("종료일",to),field("현재 조회 결과 검색",search,true),button("조회",()=>{state.auditFrom=from.value;state.auditTo=to.value;state.auditCursor=null;state.auditStack=[];load()},"primary","search"));
+      p.append(bar);const logs=panel("수정 이력","페이지당 최대 100건 · 수정 전후의 변경된 항목만 표시"),area=make("div");logs.append(area);$("content").replaceChildren(p,logs);
+      function update(){const q=search.value.trim().toLowerCase();state.auditSearch=search.value;const matches=(result||[]).filter(a=>!q||[a.actor_name,a.actor_email,a.actor_admin_id,a.attendance_id,a.edit_reason,a.edit_memo,a.employee_id].some(v=>String(v??"").toLowerCase().includes(q)));area.replaceChildren(matches.length?table(["수정 일시","수정 계정","대상 기록","근무일","작업","수정 사유","수정 전","수정 후","메모"],matches.map(a=>{const who=make("div");who.append(make("strong",a.actor_name||"—"),make("span",a.actor_email||a.actor_admin_id,"sub"));const target=make("div","#"+a.attendance_id);if(a.employee_id){const s=make("small",String(a.employee_id).slice(0,8)+"…","sub");s.title=a.employee_id;target.append(s)}return [stamp(a.occurred_at),who,target,a.work_date,({insert:"등록",update:"수정",delete:"삭제",edit_detail:"수정 상세"})[a.event_type]||a.event_type,a.edit_reason||"—",auditDiff(a.before_data),auditDiff(a.after_data),a.edit_memo||"—"]})):empty("조회된 로그가 없습니다."));}
+      search.oninput=update;update();const foot=make("div",null,"panel-head"),actions=make("div",null,"toolbar");foot.append(make("span","현재 "+(state.auditStack.length+1)+"번째 페이지","muted"));
+      const previous=button("이전 페이지",()=>{state.auditCursor=state.auditStack.pop()??null;load()},"small"),next=button("다음 페이지",()=>{state.auditStack.push(state.auditCursor);state.auditCursor=result.at(-1).id;load()},"small");
+      previous.disabled=state.auditStack.length===0;next.disabled=(result||[]).length<100;actions.append(previous,next);foot.append(actions);logs.append(foot);
     }
-    $("logout").onclick = async () => { const { error } = await supabase.auth.signOut(); if (error) { showError(error); return } location.replace("./login.html") };
-    async function init() {
-      const { data: { user }, error } = await supabase.auth.getUser(); if (error || !user) { location.replace("./login.html"); return }
-      if (manage || previewOnly) {
-        $("identity").textContent = "최고 관리자"; $("avatar").textContent = "관"; $("back").hidden = false;
-        $("backPreview").hidden = !previewOnly; $("previewNotice").hidden = !previewOnly;
+    $("logout").onclick=async()=>{const {error}=await supabase.auth.signOut();if(error){showError(error);return}location.replace("./login.html")};
+    async function init(){
+      const {data:{user},error}=await supabase.auth.getUser();if(error||!user){location.replace("./login.html");return}
+      if(manage||previewOnly){
+        $("identity").textContent="최고 관리자";$("avatar").textContent="관";$("back").hidden=false;
+        $("backPreview").hidden=!previewOnly;$("previewNotice").hidden=!previewOnly;
       }
       await load();
     }
     init().catch(showError);
   </script>
 </body>
-
 </html>

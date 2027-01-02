@@ -822,3 +822,82 @@
   border-color: #fecaca;
   color: #dc2626;
 }
+
+/* 직원 상세 v56: 기존 관리자 공통 레이아웃·기능은 유지. */
+@media screen {
+  .employee-detail-v2 .employee-detail-content {
+    --detail-ink:#182c44; --detail-blue:#235d9e; --detail-muted:#61748b; --detail-line:#dce5ef;
+    max-width:1560px; width:100%; margin-inline:auto; padding:24px clamp(14px,2vw,30px) 36px;
+    color:var(--detail-ink); font-family:"Noto Sans KR",Pretendard,"Malgun Gothic",sans-serif;
+    display:grid; gap:16px; min-width:0;
+  }
+  .employee-detail-v2 .main { min-width:0; background:#f4f6fa; }
+  .detail-breadcrumb { display:flex;gap:10px;align-items:center;font-size:13px;color:#61748b }
+  .detail-breadcrumb a {color:#556d86;text-decoration:none}
+  .detail-breadcrumb strong {color:#175fb9;font-weight:650}
+  .employee-detail-v2 .employee-detail-hero {
+    border:1px solid #dce5ef!important;border-radius:12px!important;padding:22px 24px!important;
+    margin-bottom:0!important;box-shadow:none!important;align-items:center!important;
+  }
+  .employee-detail-v2 .detail-name {font-size:25px;font-weight:750;letter-spacing:-.04em;color:#182c44;display:block}
+  .employee-detail-v2 .detail-subtitle {margin-top:6px;color:#61748b;font-size:13px}
+  .employee-detail-v2 .employee-detail-actions button {
+    min-height:37px;height:auto;padding:9px 13px;border-radius:7px;border:1px solid #cbd8e6;
+    background:white;color:#31577e;font-size:13px;font-weight:650;
+  }
+  .employee-detail-v2 .employee-detail-actions .detail-primary-action {background:#235d9e;color:#fff;border-color:#235d9e}
+  .employee-detail-v2 .employee-detail-actions .detail-danger-action {color:#a62e29;border-color:#ebc6c3;background:#fff}
+  .employee-detail-v2 .employee-summary-grid { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 }
+  .employee-detail-v2 .employee-summary-grid .stat-card {
+    position:relative;min-width:0;border:1px solid #dce5ef;border-radius:11px;background:white;
+    padding:18px 19px;box-shadow:none;display:block;
+  }
+  .employee-detail-v2 .employee-summary-grid .stat-card p {font-size:13px;font-weight:650;color:#526b85;margin-bottom:12px}
+  .employee-detail-v2 .employee-summary-grid .stat-card strong {font-size:29px;line-height:1.15;letter-spacing:-.035em;color:#253d58;font-weight:750;display:inline}
+  .employee-detail-v2 .employee-summary-grid .stat-card span {color:#667b91;font-size:12px;margin-left:5px}
+  .employee-detail-v2 .employee-summary-grid .warning strong {color:#a56b25}
+  .employee-detail-v2 .employee-detail-grid {grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:16px;align-items:start}
+  .employee-detail-v2 .employee-detail-content .panel {border:1px solid #dce5ef;border-radius:12px;box-shadow:none;min-width:0;overflow:hidden;margin:0;background:#fff}
+  .employee-detail-v2 .panel-header {min-height:52px;padding:14px 18px;border-bottom:1px solid #dce5ef;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#fff}
+  .employee-detail-v2 .panel-header h3 {font-size:16px;font-weight:750;letter-spacing:-.025em;color:#223b56;margin:0}
+  .employee-detail-v2 .panel-header button {color:#31577e;border:1px solid #cbd8e6;border-radius:7px;background:white;font-weight:650;padding:7px 12px;font-size:12px;min-height:32px}
+  .employee-detail-v2 .detail-page-info {padding:4px 18px 14px}
+  .employee-detail-v2 .detail-page-info > div {padding:13px 0;border-bottom:1px solid #e5ebf2;gap:12px;display:flex;align-items:center;justify-content:space-between}
+  .employee-detail-v2 .detail-page-info > div:last-child {border:0}
+  .employee-detail-v2 .detail-page-info > div span {font-size:13px;color:#64778e}
+  .employee-detail-v2 .detail-page-info > div strong {font-size:13px;color:#223b56;font-weight:650;text-align:right;overflow-wrap:anywhere}
+  .employee-detail-v2 #employeeAutoCheckout {max-width:100%;padding:7px;border:1px solid #cbd8e6;border-radius:6px;background:white;color:#223b56;font-size:12px}
+  .employee-detail-v2 .detail-page-regions {padding:14px 18px;display:grid;gap:10px}
+  .employee-detail-v2 .detail-assignment-card {border:1px solid #dce5ef;border-radius:9px;box-shadow:none;background:#fff}
+  .employee-detail-v2 .detail-assignment-title strong {color:#223b56}
+  .employee-detail-v2 .view-mode-tabs {margin:0;padding:13px 18px;border-bottom:1px solid #dce5ef;flex-wrap:wrap}
+  .employee-detail-v2 .view-tab-btn {background:#f4f7fb;border:1px solid #dce5ef;color:#566e87;border-radius:7px;font-weight:650}
+  .employee-detail-v2 .view-tab-btn.active {background:#e6f1fc;border-color:#b8d1ea;color:#175fb9}
+  .employee-detail-v2 .time-navigator {background:#fff;border-color:#dce5ef;box-shadow:none;border-radius:7px;margin:14px auto}
+  .employee-detail-v2 .nav-arrow-btn {border-color:#dce5ef;color:#31577e}
+  .employee-detail-v2 .employee-attendance-table-scroll {max-width:100%;overflow:auto}
+  .employee-detail-v2 .attendance-table {width:100%;border-collapse:collapse;min-width:650px}
+  .employee-detail-v2 .attendance-table th {background:#edf3fa;color:#425b77;font-weight:650;font-size:12px;padding:12px 9px}
+  .employee-detail-v2 .attendance-table td {border-bottom:1px solid #e5ebf2;padding:10px 9px;font-size:13px;color:#243b54}
+  .employee-detail-v2 .attendance-table tbody tr:hover:not(.annual-leave-row) {background:#f5f9fd}
+  .employee-detail-v2 .detail-attendance-edit-btn {min-width:65px;color:#31577e;background:white;border:1px solid #cbd8e6;border-radius:7px;padding:6px 10px;font-weight:650;box-shadow:none}
+  .employee-detail-v2 .detail-attendance-edit-btn:hover {background:#e6f1fc;color:#175fb9;transform:none;border-color:#b8d1ea}
+  .employee-detail-v2 .daily-note-editor {padding:18px;gap:14px}
+  .employee-detail-v2 .daily-note-editor label {color:#516981;font-size:12px;font-weight:650}
+  .employee-detail-v2 .daily-note-editor :is(input,select,textarea) {border-color:#cbd8e6;border-radius:7px;color:#223b56}
+  .employee-detail-v2 .attendance-edit-modal-card {width:min(590px,calc(100% - 30px));max-height:90vh;overflow:auto;border-radius:13px;border:1px solid #dce5ef}
+  .employee-detail-v2 .attendance-edit-form {padding:18px 22px;gap:13px}
+  .employee-detail-v2 .attendance-edit-form label {color:#526b85;font-size:12px;font-weight:650}
+  .employee-detail-v2 .attendance-edit-form :is(input,select,textarea) {border-color:#cbd8e6;color:#223b56;font-size:14px;border-radius:7px}
+  .detail-edit-date-banner {display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 14px;background:#edf3fa;border-radius:8px;color:#31577e;font-size:13px}
+  .detail-edit-date-banner span {color:#5e738b;font-size:12px}
+  .detail-nextday-hint {color:#526b85;font-size:12px;line-height:1.5;margin:0;background:#f5f8fc;border-radius:7px;padding:10px 12px}
+  @media(max-width:1000px){.employee-detail-v2 .employee-detail-grid{grid-template-columns:1fr}.employee-detail-v2 .employee-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:600px){.employee-detail-v2 .employee-detail-hero{padding:16px!important;align-items:flex-start!important}.employee-detail-v2 .employee-summary-grid .stat-card{padding:13px}.employee-detail-v2 .employee-summary-grid .stat-card strong{font-size:25px}.employee-detail-v2 .attendance-edit-form{padding:15px}.employee-detail-v2 .employee-detail-actions{gap:6px!important}}
+}
+.detail-overnight-cell {background:#eae1f7!important;color:#513683!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.detail-nextday-badge,.detail-invalid-badge {display:inline-block;margin-left:4px;padding:2px 6px;border-radius:4px;font-size:11px;font-weight:650;background:#ded2f1;color:#513683;white-space:nowrap}
+.detail-invalid-badge {background:#fff0d4;color:#955e15}
+@media print {
+  .detail-nextday-badge,.detail-invalid-badge{font-size:6pt;padding:0 1px;margin-left:1px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
